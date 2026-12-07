@@ -1,0 +1,67 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+// SQLite pour le développement. En production : provider = "postgresql".
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id                 String         @id @default(cuid())
+  email              String         @unique
+  name               String?
+  passwordHash       String
+  createdAt          DateTime       @default(now())
+
+  // Abonnement (synchronisé par le webhook Stripe)
+  stripeCustomerId   String?        @unique
+  subscriptionId     String?        @unique
+  subscriptionStatus String?        // active, trialing, past_due, canceled...
+  plan               String?        // "essentiel" | "premium"
+  currentPeriodEnd   DateTime?
+
+  // Mémoire persistante de l'agent : profil financier (JSON)
+  financialProfile   String         @default("{}")
+
+  conversations      Conversation[]
+  usage              Usage[]
+}
+
+model Conversation {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title     String    @default("Nouvelle conversation")
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  messages  Message[]
+
+  @@index([userId, updatedAt])
+}
+
+// Chaque message de l'API Claude est stocké tel quel (blocs de contenu JSON),
+// y compris les appels d'outils et leurs résultats, pour pouvoir rejouer
+// l'historique sans le modifier.
+model Message {
+  id             String       @id @default(cuid())
+  conversationId String
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  role           String       // "user" | "assistant"
+  content        String       // JSON
+  createdAt      DateTime     @default(now())
+
+  @@index([conversationId, createdAt])
+}
+
+// Compteur mensuel de questions posées à l'agent (quotas par offre)
+model Usage {
+  id       String @id @default(cuid())
+  userId   String
+  user     User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  period   String // "2026-12"
+  messages Int    @default(0)
+
+  @@unique([userId, period])
+}
