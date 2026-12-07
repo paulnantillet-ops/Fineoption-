@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FinOptim aperçu</title>
+<meta name="claude:search" content="Aperçu cliquable du site FinOptim, un abonnement mensuel à un agent IA qui optimise chaque dépense : courses, vacances, forfaits, crédits. On y essaie une démo de conversation où l'agent compose un panier ou un voyage dans un budget, puis on voit les offres et tarifs. Ressemble à une landing page de SaaS avec un chat et des tickets de caisse.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;800&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday, confident, friendly: the clever friend who knows every good deal
+   IDEA a till receipt: every answer of the agent prints as a ticket de caisse with the total and what is left
+   PICTURE a live phone-sized chat where the agent answers with a receipt, playing the chosen scenario
+   COLOUR deep bottle green field, white paper, lime accent for savings
+   TYPE Figtree 800 display + Figtree text, mono only on receipt figures
+   LAYOUT laptop: title + choices left, phone chat right in a green band; phone: title, chat, choices */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d1512);--ink:light-dark(#14201b,#e7efea);--muted:light-dark(#56655e,#9bb0a6);--line:light-dark(#e1e7e3,#24322c);--field:light-dark(#0f5c44,#0a2a20);--field2:light-dark(#0b4a37,#071f18);--paper:light-dark(#ffffff,#f6f3ea);--paperink:#1a1f1c;--lime:#c6f24e;--soft:light-dark(#eef5f1,#15221d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Figtree,system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+a{color:inherit}
+.wrap{max-width:1240px;margin:0 auto;padding-inline:max(4vw,16px)}
+.note{background:var(--lime);color:#14201b;font-size:14px;text-align:center;padding:8px 16px}
+.field{background:linear-gradient(160deg,var(--field),var(--field2));color:#f2f7f4}
+nav{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding-block:18px}
+.logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:20px;text-decoration:none}
+.mark{width:32px;height:32px;border-radius:9px;background:var(--lime);color:#0f3d2e;display:grid;place-items:center;font-weight:800}
+.links{display:flex;gap:6px;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:10px 20px;border-radius:12px;border:1px solid transparent;font:600 16px Figtree,sans-serif;cursor:pointer;text-decoration:none;background:var(--lime);color:#11281f}
+.btn:focus-visible,button:focus-visible{outline:3px solid var(--lime);outline-offset:2px}
+.btn.ghost{background:transparent;color:inherit;border-color:color-mix(in srgb,currentColor 30%,transparent)}
+.btn.dark{background:var(--field);color:#fff}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,440px);gap:clamp(24px,5vw,72px);align-items:center;padding-block:clamp(20px,4vw,56px) clamp(36px,5vw,72px)}
+h1{font-size:clamp(38px,5.4vw,60px);line-height:1.04;letter-spacing:-.025em;margin:0 0 18px;text-wrap:balance}
+.lead{font-size:18px;color:#cfe0d7;max-width:32em;margin:0 0 24px}
+.choose{font-weight:600;margin:0 0 10px}
+.scen{display:grid;gap:10px}
+.scen button{display:flex;align-items:center;gap:14px;text-align:left;width:100%;min-height:56px;padding:12px 16px;border-radius:14px;border:1px solid rgb(255 255 255 / 18%);background:rgb(255 255 255 / 6%);color:#f2f7f4;font:500 16px Figtree,sans-serif;cursor:pointer}
+.scen button:hover{background:rgb(255 255 255 / 12%)}
+.scen button[aria-pressed=true]{background:#fff;color:#14201b;border-color:#fff}
+.scen svg{flex:none;width:26px;height:26px}
+.scen b{display:block;font-weight:800}
+.scen small{font-size:14px;opacity:.8}
+.phone{background:#f3f5f2;color:#14201b;border-radius:34px;padding:12px;box-shadow:0 30px 60px -20px rgb(0 0 0 / 45%),inset 0 0 0 1px rgb(255 255 255 / 40%);border:8px solid #0a1a14}
+.screen{background:#eef2ee;border-radius:24px;height:560px;display:flex;flex-direction:column;overflow:hidden}
+.bar{display:flex;align-items:center;gap:10px;padding:12px 14px;background:#fff;border-bottom:1px solid #e1e7e3;font-weight:700;font-size:15px}
+.bar .mark{width:26px;height:26px;font-size:14px;border-radius:7px;background:var(--field);color:var(--lime)}
+.bar span{font-weight:500;color:#56655e;font-size:13px;margin-left:auto}
+.feed{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:10px;scroll-behavior:smooth}
+.u{align-self:flex-end;background:var(--field);color:#fff;padding:9px 13px;border-radius:16px 16px 4px 16px;max-width:86%;font-size:15px}
+.chip{align-self:flex-start;font-size:13px;color:#0f5c44;background:#dcefe4;padding:4px 10px;border-radius:999px}
+.chip::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:#0f8a5f;margin-right:7px;vertical-align:1px}
+.t{align-self:flex-start;background:#fff;padding:9px 13px;border-radius:16px 16px 16px 4px;max-width:92%;font-size:15px}
+.dots{display:inline-flex;gap:4px;padding:4px 2px}.dots i{width:7px;height:7px;border-radius:50%;background:#8a9a92;animation:b 1.1s infinite}.dots i:nth-child(2){animation-delay:.18s}.dots i:nth-child(3){animation-delay:.36s}
+@keyframes b{0%,80%,100%{opacity:.25}40%{opacity:1}}
+.receipt{align-self:stretch;background:var(--paper);color:var(--paperink);padding:14px 14px 18px;font-size:14px;position:relative;filter:drop-shadow(0 4px 6px rgb(0 0 0 / 10%));--z:radial-gradient(circle at 6px 0,transparent 5px,var(--paper) 5.5px) -6px 100%/12px 8px repeat-x;margin-bottom:8px}
+.receipt::after{content:"";position:absolute;left:0;right:0;bottom:-8px;height:8px;background:var(--z)}
+.receipt h4{margin:0 0 2px;font-size:15px;text-align:center}
+.receipt .sub{text-align:center;color:#6b736f;font-size:13px;margin-bottom:8px}
+.rl{display:flex;gap:8px;padding:4px 0;border-top:1px dashed #cfd3d0}
+.rl .n{flex:1}.rl .n small{display:block;color:#6b736f;font-size:13px}
+.rl .p{font:500 14px "JetBrains Mono",monospace;white-space:nowrap}
+.tot{display:flex;justify-content:space-between;border-top:2px solid #1a1f1c;margin-top:6px;padding-top:8px;font-weight:800;font-size:16px}
+.tot span:last-child{font-family:"JetBrains Mono",monospace}
+.save{margin-top:8px;background:#e8f7c4;border-radius:8px;padding:6px 10px;font-size:13px;font-weight:600}
+.composer{display:flex;gap:8px;padding:10px;background:#fff;border-top:1px solid #e1e7e3}
+.composer input{flex:1;font:16px Figtree,sans-serif;border:1px solid #d6ddd8;border-radius:12px;padding:10px 12px;background:#f7f9f7;color:#14201b}
+.composer button{min-width:44px;min-height:44px;border-radius:12px;border:0;background:var(--field);color:#fff;font-size:18px;cursor:pointer}
+.illus{font-size:13px;color:#cfe0d7;margin-top:12px}
+section.band{padding-block:clamp(40px,6vw,80px)}
+h2{font-size:clamp(30px,3.6vw,42px);line-height:1.08;letter-spacing:-.02em;margin:0 0 10px;text-wrap:balance}
+.intro{color:var(--muted);max-width:44em;margin:0 0 32px;font-size:17px}
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;counter-reset:s}
+.step{border-top:3px solid var(--field);padding-top:16px}
+.step b{display:block;font-size:19px;margin-bottom:6px}
+.step p{margin:0;color:var(--muted)}
+.uses{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.use{background:var(--soft);border-radius:18px;padding:22px}
+.use svg{width:34px;height:34px;color:var(--field)}
+:root[data-theme=dark] .use svg{color:var(--lime)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .use svg{color:var(--lime)}}
+.use h3{margin:12px 0 6px;font-size:19px}
+.use p{margin:0;color:var(--muted)}
+.use q{display:block;margin-top:12px;font-size:15px;font-style:italic;quotes:"« " " »"}
+.prices{display:grid;grid-template-columns:repeat(2,minmax(0,380px));gap:20px;justify-content:center}
+.plan{border:1px solid var(--line);border-radius:20px;padding:26px;display:flex;flex-direction:column;background:var(--bg)}
+.plan.hl{border:2px solid var(--field);position:relative}
+:root[data-theme=dark] .plan.hl{border-color:var(--lime)}
+.tag{position:absolute;top:-13px;right:20px;background:var(--lime);color:#14201b;font-size:13px;font-weight:700;padding:3px 12px;border-radius:999px}
+.plan h3{margin:0;font-size:20px}
+.amt{font-size:46px;font-weight:800;letter-spacing:-.03em;line-height:1.1;margin:8px 0 2px;white-space:nowrap}
+.amt small{font-size:16px;font-weight:500;color:var(--muted)}
+.plan ul{list-style:none;padding:0;margin:18px 0 22px;flex:1}
+.plan li{padding:6px 0 6px 28px;position:relative}
+.plan li::before{content:"";position:absolute;left:2px;top:13px;width:12px;height:7px;border-left:2.5px solid currentColor;border-bottom:2.5px solid currentColor;transform:rotate(-45deg);color:#0f8a5f}
+.msg{min-height:22px;font-size:14px;color:var(--muted);margin-top:10px;text-align:center}
+details{border-bottom:1px solid var(--line);padding:16px 0}
+summary{font-weight:700;font-size:17px;cursor:pointer;min-height:28px}
+details p{color:var(--muted);margin:10px 0 0;max-width:62em}
+.cta{text-align:center}
+.cta p{color:#cfe0d7;margin:0 auto 24px;max-width:36em}
+footer{padding-block:28px;color:var(--muted);font-size:14px;border-top:1px solid var(--line)}
+@media(max-width:900px){.hero{grid-template-columns:minmax(0,1fr)}.phonecol{order:2}.choosecol{order:3}.titlecol{order:1}.uses,.steps{grid-template-columns:minmax(0,1fr)}.prices{grid-template-columns:minmax(0,1fr)}}
+@media(min-width:901px){.hero{grid-template-areas:"t p" "c p"}.titlecol{grid-area:t;align-self:end}.choosecol{grid-area:c;align-self:start}.phonecol{grid-area:p}}
+@media(max-width:600px){.screen{height:500px}.links .hide{display:none}}
+@media(prefers-reduced-motion:reduce){.dots i{animation:none}.feed{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<div class="note">Aperçu du site. Les réponses de la démo sont des exemples illustratifs : les prix et magasins ne sont pas réels.</div>
+
+<div class="field">
+  <div class="wrap">
+    <nav>
+      <a class="logo" href="#top"><span class="mark">€</span>FinOptim</a>
+      <div class="links">
+        <a class="btn ghost hide" href="#comment">Comment ça marche</a>
+        <a class="btn ghost hide" href="#tarifs">Tarifs</a>
+        <a class="btn" href="#tarifs">S'abonner</a>
+      </div>
+    </nav>
+    <div class="hero" id="top">
+      <div class="titlecol">
+        <h1>Chaque euro dépensé au mieux.</h1>
+        <p class="lead">Dites ce que vous voulez faire et votre budget. L'agent IA cherche les meilleures offres autour de vous et vous dit exactement quoi faire.</p>
+      </div>
+      <div class="phonecol">
+        <div class="phone" aria-label="Démonstration de conversation">
+          <div class="screen">
+            <div class="bar"><span class="mark">€</span>Agent FinOptim<span>en ligne</span></div>
+            <div class="feed" id="feed" aria-live="polite"></div>
+            <form class="composer" id="composer">
+              <input id="ask" placeholder="Ex. : j'ai 40 € pour les courses…" aria-label="Votre demande">
+              <button aria-label="Envoyer">➤</button>
+            </form>
+          </div>
+        </div>
+      </div>
+      <div class="choosecol">
+        <p class="choose">Essayez une demande :</p>
+        <div class="scen" id="scen"></div>
+        <p class="illus">Démo enregistrée. Dans l'application, l'agent cherche de vrais prix en ligne et cite ses sources.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<section class="band" id="comment">
+  <div class="wrap">
+    <h2>Comme un ami qui connaît tous les bons plans</h2>
+    <p class="intro">Pas de formulaire compliqué : vous écrivez votre demande comme dans un message.</p>
+    <div class="steps">
+      <div class="step"><b>1. Votre budget, votre besoin</b><p>« 40 € de courses pour deux », « 600 € pour 4 jours au soleil », « un lave-linge à moins de 400 € ».</p></div>
+      <div class="step"><b>2. L'agent cherche pour vous</b><p>Promos des magasins proches, comparateurs de vols et de trains, codes promo, marques de distributeur, anti-gaspillage.</p></div>
+      <div class="step"><b>3. Vous recevez le plan</b><p>Quoi acheter, où, à quel prix, le total face à votre budget et l'économie réalisée.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="band" style="padding-top:0">
+  <div class="wrap">
+    <h2>Pour toutes vos dépenses</h2>
+    <p class="intro">Il retient votre ville, vos magasins et votre foyer, pour des réponses de plus en plus justes.</p>
+    <div class="uses" id="uses"></div>
+  </div>
+</section>
+
+<section class="band" id="tarifs" style="background:var(--soft)">
+  <div class="wrap">
+    <h2 style="text-align:center">Un abonnement, sans engagement</h2>
+    <p class="intro" style="text-align:center;margin-inline:auto">Quelques courses bien optimisées remboursent l'abonnement.</p>
+    <div class="prices" id="prices"></div>
+    <p class="msg" id="msg" aria-live="polite"></p>
+  </div>
+</section>
+
+<section class="band">
+  <div class="wrap" style="max-width:880px">
+    <h2>Questions fréquentes</h2>
+    <details><summary>Les prix sont-ils vraiment à jour ?</summary><p>L'agent cherche les offres en ligne au moment de votre demande et donne ses sources. Les prix en magasin peuvent changer : il vous signale ceux à vérifier.</p></details>
+    <details><summary>L'agent a-t-il accès à mon compte bancaire ?</summary><p>Non. Il ne voit que ce que vous lui dites, ne passe aucune commande et ne fait aucun paiement.</p></details>
+    <details><summary>Est-ce un conseiller financier ?</summary><p>C'est un outil d'information et d'aide à la décision. Pour un conseil en investissement personnalisé ou une situation complexe, il vous oriente vers un professionnel agréé.</p></details>
+    <details><summary>Puis-je résilier quand je veux ?</summary><p>Oui, en un clic depuis votre compte. Vous gardez l'accès jusqu'à la fin du mois payé.</p></details>
+  </div>
+</section>
+
+<section class="band field">
+  <div class="wrap cta">
+    <h2>Votre prochaine dépense, optimisée</h2>
+    <p>Essayez l'agent sur vos vraies courses cette semaine.</p>
+    <a class="btn" href="#tarifs">Choisir mon offre</a>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">© 2026 FinOptim. Outil d'information et d'aide à la décision ; ne constitue pas un conseil en investissement personnalisé au sens de la réglementation (CIF). Tout investissement comporte un risque de perte en capital.</div>
+</footer>
+
+<script>
+{
+const I={
+ cart:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h2l2.4 11h10.8L21 8H6.2"/><circle cx="9.5" cy="19.5" r="1.4"/><circle cx="17" cy="19.5" r="1.4"/></svg>',
+ plane:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10.5 13.5 3 11l1.5-1.5 7.5 1L16 6.5a2 2 0 0 1 3 3l-4 4 1 7.5-1.5 1.5-2.5-7.5-3.5 3V20l-1.5 1-1-3.5L3.5 16.5l1-1.5h2.5z"/></svg>',
+ phone:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M10.5 18.5h3"/></svg>',
+ house:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 11 12 4l8.5 7"/><path d="M6 9.5V20h12V9.5"/><path d="M10 20v-5h4v5"/></svg>',
+ bolt:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2.5 5 13.5h6l-1 8 8-11h-6z"/></svg>',
+ coin:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M15 9.2a3.5 3.5 0 1 0 0 5.6M8 11h5M8 13.2h5"/></svg>'
+};
+const eur=n=>n.toFixed(2).replace('.',',')+' €';
+const S=[
+ {id:'courses',icon:'cart',title:'40 € de courses',sub:'Pour 2, toute la semaine',
+  ask:"J'ai 40 € pour les courses de la semaine pour 2, je suis à Lyon 7e.",
+  tools:['Lecture de votre profil','Recherche des promos près de chez vous','Optimisation du panier'],
+  intro:"Voici le panier le moins cher pour 7 jours de repas simples, en passant par 2 magasins à moins de 10 minutes à pied.",
+  head:'Panier de la semaine',sub2:'Lidl · Carrefour Market · Too Good To Go',
+  lines:[['Légumes de saison (3 kg)','Lidl, prix au kilo le plus bas',6.85],['Pâtes, riz, lentilles','Lidl, marque distributeur',5.40],['Œufs x12, lait 2 L, yaourts','Lidl',7.95],['Filets de poulet 1 kg','Carrefour Market, promo -34 %',9.80],['Fruits (2 kg)','Lidl',4.10],['Panier boulangerie','Too Good To Go, 18 h 30',3.99]],
+  budget:40,saving:11.2,
+  tip:"Astuce : la promo poulet se termine dimanche. Congelez la moitié pour la semaine suivante."},
+ {id:'vacances',icon:'plane',title:'600 € de vacances',sub:'4 jours à deux, depuis Paris',
+  ask:"On veut partir 4 jours en mars avec 600 € pour deux, depuis Paris.",
+  tools:['Recherche de vols et trains','Recherche de logements','Comparaison des voyages'],
+  intro:"J'ai comparé 3 destinations. Porto vous en donne le plus pour votre budget : soleil, centre à pied, repas abordables.",
+  head:'Porto, 3 nuits, 2 personnes',sub2:'Classée 1re sur 3 (Porto, Séville, Marseille)',
+  lines:[['Vols aller-retour','Mardi → vendredi, bagage cabine',138],['Appartement 3 nuits','Centre historique, note 9,1',171],['Repas','22 € par personne et par jour',176],['Activités','Visite de caves et croisière des 6 ponts',38],['Transports sur place','Carte Andante 72 h',30],['Imprévus','Marge de 8 %',44]],
+  budget:600,saving:96,
+  tip:"Astuce : partir mardi plutôt que vendredi fait baisser les vols de 96 € pour vous deux."},
+ {id:'forfait',icon:'phone',title:'Mon forfait mobile',sub:'19,99 €/mois, je paie trop ?',
+  ask:"Mon forfait mobile me coûte 19,99 €/mois pour 100 Go, j'en utilise 25.",
+  tools:['Lecture de votre profil','Comparaison des forfaits'],
+  intro:"Vous payez pour 75 Go dont vous ne vous servez pas. Même réseau, même qualité, sans engagement :",
+  head:'Économie sur 12 mois',sub2:'Pour 30 Go, sur le même réseau',
+  lines:[['Forfait actuel','19,99 € x 12',239.88],['Nouveau forfait 30 Go','7,99 € x 12, prix garanti',95.88]],
+  budget:null,saving:144,
+  tip:"Gardez votre numéro : demandez votre RIO au 3179, le transfert est gratuit."}
+];
+const scen=document.getElementById('scen'),feed=document.getElementById('feed');
+scen.innerHTML=S.map(s=>`<button type="button" data-id="${s.id}" aria-pressed="false">${I[s.icon]}<span><b>${s.title}</b><small>${s.sub}</small></span></button>`).join('');
+let run=0;
+const wait=ms=>new Promise(r=>setTimeout(r,matchMedia('(prefers-reduced-motion: reduce)').matches?0:ms));
+const add=html=>{feed.insertAdjacentHTML('beforeend',html);feed.scrollTop=feed.scrollHeight;return feed.lastElementChild};
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function receipt(s){
+  const lines=s.lines;
+  const total=s.id==='forfait'?s.lines[1][2]:s.lines.reduce((a,l)=>a+l[2],0);
+  const rows=lines.map(l=>`<div class="rl"><div class="n">${l[0]}<small>${l[1]}</small></div><div class="p">${eur(l[2])}</div></div>`).join('');
+  const foot=s.budget?`<div class="tot"><span>Total</span><span>${eur(total)}</span></div><div class="rl" style="border:0"><div class="n">Reste sur ${eur(s.budget)}</div><div class="p">${eur(s.budget-total)}</div></div>`
+   :`<div class="tot"><span>Vous économisez</span><span>${eur(s.lines[0][2]-s.lines[1][2])}</span></div>`;
+  const save=s.budget?`<div class="save">${eur(s.saving)} d'économie par rapport à l'option habituelle</div>`:'';
+  return `<div class="receipt"><h4>${s.head}</h4><div class="sub">${s.sub2}</div>${rows}${foot}${save}</div>`;
+}
+async function play(id){
+  const s=S.find(x=>x.id===id);if(!s)return;
+  const me=++run;
+  for(const b of scen.children)b.setAttribute('aria-pressed',String(b.dataset.id===id));
+  feed.innerHTML='';
+  add(`<div class="u">${esc(s.ask)}</div>`);
+  for(const t of s.tools){await wait(650);if(me!==run)return;add(`<div class="chip">${t}</div>`)}
+  const d=add('<div class="t"><span class="dots"><i></i><i></i><i></i></span></div>');
+  await wait(800);if(me!==run)return;
+  d.textContent=s.intro;
+  await wait(400);if(me!==run)return;
+  add(receipt(s));
+  await wait(300);if(me!==run)return;
+  add(`<div class="t">${s.tip}</div>`);
+}
+scen.addEventListener('click',e=>{const b=e.target.closest('button');if(b)play(b.dataset.id)});
+document.getElementById('composer').addEventListener('submit',e=>{
+  e.preventDefault();const q=document.getElementById('ask');const v=q.value.trim();if(!v)return;
+  run++;feed.innerHTML='';for(const b of scen.children)b.setAttribute('aria-pressed','false');
+  add(`<div class="u">${esc(v)}</div>`);
+  add('<div class="t">Dans l\'aperçu, l\'agent ne répond qu\'aux 3 démos ci-contre. Une fois abonné, il traite n\'importe quelle demande avec de vrais prix.</div>');
+  q.value='';
+});
+const U=[
+ ['cart','Courses','Promos des enseignes proches, prix au kilo, marques distributeur, anti-gaspillage.',"40 € pour la semaine, on est deux."],
+ ['plane','Vacances et week-ends','Transport, logement, repas et activités comparés pour plusieurs destinations.',"500 € pour 3 jours au soleil en avril."],
+ ['phone','Forfaits et abonnements','Mobile, box, streaming, salle de sport : même usage, moins cher.',"Je paie trop pour ma box ?"],
+ ['bolt','Énergie et assurances','Électricité, gaz, assurance auto et habitation : l\'offre la moins chère à garanties égales.',"Mon assurance auto passe à 62 €/mois."],
+ ['house','Gros achats','Électroménager, voiture, meubles : neuf, reconditionné ou occasion, au meilleur moment.',"Un lave-linge fiable à moins de 400 €."],
+ ['coin','Crédit et épargne','Remboursement anticipé, livrets, placements : chaque option chiffrée en euros.',"Je rembourse mon crédit ou j'épargne ?"]
+];
+document.getElementById('uses').innerHTML=U.map(u=>`<div class="use">${I[u[0]]}<h3>${u[1]}</h3><p>${u[2]}</p><q>${u[3]}</q></div>`).join('');
+const P=[
+ {n:'Essentiel',p:'9,90 €',f:['150 demandes par mois','Courses, vacances, achats, abonnements','Recherche des offres près de chez vous','Budget, épargne, crédits']},
+ {n:'Premium',p:'24,90 €',hl:1,f:['1 000 demandes par mois','Tout Essentiel inclus','Idéal pour toutes les dépenses du foyer','Grandes décisions : immobilier, crédit, placements']}
+];
+document.getElementById('prices').innerHTML=P.map(p=>`<div class="plan${p.hl?' hl':''}">${p.hl?'<span class="tag">Le plus choisi</span>':''}<h3>${p.n}</h3><div class="amt">${p.p} <small>/ mois</small></div><div style="color:var(--muted)">Sans engagement, résiliable en un clic.</div><ul>${p.f.map(x=>`<li>${x}</li>`).join('')}</ul><button class="btn${p.hl?' dark':' ghost'}" data-plan="${p.n}" type="button">Choisir ${p.n}</button></div>`).join('');
+document.getElementById('prices').addEventListener('click',e=>{const b=e.target.closest('button[data-plan]');if(b)document.getElementById('msg').textContent=`Dans l'application, « Choisir ${b.dataset.plan} » ouvre le paiement sécurisé Stripe.`});
+play('courses');
+}
+</script>
+</body>
+</html>

@@ -35,16 +35,16 @@ export default async function Home() {
           <div className="card demo" aria-label="Exemple de conversation">
             <div className="q">J&apos;ai 40 € pour les courses de la semaine, pour 2.</div>
             <div className="a">
-              <strong>Votre panier : 38,60 €</strong> <span className="muted" style={{ fontSize: ".8rem" }}>(exemple illustratif)</span>
+              <strong>Votre panier : 38,09 €</strong> <span className="muted" style={{ fontSize: ".8rem" }}>(exemple illustratif)</span>
               <table>
                 <tbody>
                   <tr><th>Magasin</th><th>Articles</th><th>Total</th></tr>
                   <tr><td>Lidl</td><td>Légumes, pâtes, œufs, lait</td><td>24,10 €</td></tr>
                   <tr><td>Carrefour Market</td><td>Poulet (promo -34 %)</td><td>9,80 €</td></tr>
-                  <tr><td>Too Good To Go</td><td>Panier boulangerie</td><td>4,70 €</td></tr>
+                  <tr><td>Too Good To Go</td><td>Panier boulangerie</td><td>4,39 €</td></tr>
                 </tbody>
               </table>
-              <span className="muted">→ Il vous reste 1,40 €, et vous économisez 11,20 € par rapport à votre panier habituel.</span>
+              <span className="muted">→ Il vous reste 1,91 €, et vous économisez 11,20 € par rapport à votre panier habituel.</span>
             </div>
           </div>
         </section>
