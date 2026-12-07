@@ -319,3 +319,92 @@ export function rentVsBuy(i: RentBuyInput) {
     detail: { valeur_bien_a_horizon: round(valeurBien), capital_restant_du: round(crd), placements_acheteur: round(buyerPortfolio) },
   };
 }
+
+// ---------------------------------------------------------------------------
+// Panier de courses : comparer les offres trouvées et tenir le budget
+// ---------------------------------------------------------------------------
+export interface BasketInput {
+  budget: number;
+  articles: {
+    produit: string;
+    quantite_souhaitee: number;
+    unite: string;
+    priorite: "indispensable" | "utile" | "bonus";
+    offres: { magasin: string; prix: number; quantite_par_prix: number; promo?: string }[];
+  }[];
+}
+
+export function optimizeBasket(i: BasketInput) {
+  const rank = { indispensable: 0, utile: 1, bonus: 2 } as const;
+  const lignes = i.articles.map((a) => {
+    const offres = a.offres
+      .map((o) => ({ ...o, prix_unitaire: o.prix / o.quantite_par_prix }))
+      .sort((x, y) => x.prix_unitaire - y.prix_unitaire);
+    const best = offres[0];
+    const lots = best ? Math.ceil(a.quantite_souhaitee / best.quantite_par_prix) : 0;
+    const cout = best ? lots * best.prix : 0;
+    const pire = offres[offres.length - 1];
+    const coutPire = pire ? Math.ceil(a.quantite_souhaitee / pire.quantite_par_prix) * pire.prix : 0;
+    return { a, best, lots, cout, economie: coutPire - cout };
+  });
+  // Priorités d'abord, puis le moins cher à l'unité
+  lignes.sort((x, y) => rank[x.a.priorite] - rank[y.a.priorite] || x.cout - y.cout);
+  let total = 0;
+  const panier: Record<string, unknown>[] = [];
+  const hors_budget: string[] = [];
+  for (const l of lignes) {
+    if (!l.best) { hors_budget.push(`${l.a.produit} (aucune offre)`); continue; }
+    if (total + l.cout > i.budget + 1e-9) { hors_budget.push(l.a.produit); continue; }
+    total += l.cout;
+    panier.push({
+      produit: l.a.produit, magasin: l.best.magasin, lots: l.lots, prix_lot: l.best.prix,
+      cout: round(l.cout), prix_unitaire: `${round(l.best.prix_unitaire, 3)} €/${l.a.unite}`,
+      promo: l.best.promo ?? null, economie_vs_offre_la_plus_chere: round(l.economie),
+    });
+  }
+  const magasins = [...new Set(panier.map((p) => p.magasin as string))];
+  return {
+    budget: i.budget, total: round(total), reste: round(i.budget - total),
+    panier, articles_hors_budget: hors_budget, magasins_a_visiter: magasins,
+    economie_totale: round(panier.reduce((s, p) => s + (p.economie_vs_offre_la_plus_chere as number), 0)),
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Voyage : comparer des destinations à budget fixé
+// ---------------------------------------------------------------------------
+export interface TripInput {
+  budget_total: number;
+  voyageurs: number;
+  options: {
+    destination: string;
+    transport_total: number;
+    logement_par_nuit: number;
+    nuits: number;
+    repas_par_personne_par_jour: number;
+    activites_total: number;
+    transport_local_total?: number;
+  }[];
+  marge_imprevus_pct?: number;
+}
+
+export function compareTrips(i: TripInput) {
+  const marge = (i.marge_imprevus_pct ?? 10) / 100;
+  const rows = i.options.map((o) => {
+    const jours = o.nuits + 1;
+    const repas = o.repas_par_personne_par_jour * i.voyageurs * jours;
+    const sousTotal = o.transport_total + o.logement_par_nuit * o.nuits + repas + o.activites_total + (o.transport_local_total ?? 0);
+    const total = sousTotal * (1 + marge);
+    return {
+      destination: o.destination,
+      detail: { transport: round(o.transport_total), logement: round(o.logement_par_nuit * o.nuits), repas: round(repas), activites: round(o.activites_total), transport_local: round(o.transport_local_total ?? 0), imprevus: round(sousTotal * marge) },
+      total: round(total),
+      par_personne: round(total / i.voyageurs),
+      par_jour_par_personne: round(total / i.voyageurs / jours),
+      dans_le_budget: total <= i.budget_total,
+      marge_restante: round(i.budget_total - total),
+    };
+  });
+  rows.sort((a, b) => Number(b.dans_le_budget) - Number(a.dans_le_budget) || a.par_jour_par_personne - b.par_jour_par_personne);
+  return { budget_total: i.budget_total, options: rows, note: "Classement : options dans le budget d'abord, puis coût par jour et par personne." };
+}

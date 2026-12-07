@@ -2,9 +2,9 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "FinOptim — Votre agent IA pour chaque décision financière",
+  title: "FinOptim — L'agent IA qui optimise chaque dépense",
   description:
-    "Abonnement mensuel à un agent IA qui chiffre et compare vos options : épargne, crédit, immobilier, dettes, budget.",
+    "Abonnement mensuel à un agent IA qui trouve les meilleures offres pour vos courses, vacances, achats et décisions financières.",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

@@ -18,10 +18,10 @@ export const PLANS: Plan[] = [
     monthlyQuestions: 150,
     stripePriceEnv: "STRIPE_PRICE_ESSENTIEL",
     features: [
-      "150 questions par mois à l'agent",
-      "Budget, épargne, crédits, dettes",
-      "Profil financier mémorisé",
-      "Historique des conversations",
+      "150 demandes par mois",
+      "Courses, vacances, achats, abonnements",
+      "Recherche des offres et promos près de chez vous",
+      "Budget, épargne, crédits",
     ],
   },
   {
@@ -32,10 +32,10 @@ export const PLANS: Plan[] = [
     stripePriceEnv: "STRIPE_PRICE_PREMIUM",
     highlighted: true,
     features: [
-      "1 000 questions par mois",
+      "1 000 demandes par mois",
       "Tout Essentiel inclus",
-      "Recherche des taux et données à jour",
-      "Analyses approfondies (achat/location, comparaisons multi-options)",
+      "Idéal pour optimiser toutes les dépenses du foyer",
+      "Grandes décisions : immobilier, crédit, placements",
     ],
   },
 ];

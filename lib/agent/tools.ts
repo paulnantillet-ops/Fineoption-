@@ -2,6 +2,8 @@ import type Anthropic from "@anthropic-ai/sdk";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import {
+  compareTrips,
+  optimizeBasket,
   analyzeBudget,
   compareOptions,
   debtStrategy,
@@ -43,7 +45,7 @@ const TOOLS = [
   tool({
     name: "mettre_a_jour_profil_financier",
     description:
-      "Mémorise de façon durable des faits sur la situation financière de l'utilisateur, pour les conversations futures. Fusionne avec le profil existant : chaque clé fournie remplace l'ancienne valeur ; une valeur null supprime la clé. Utilisez des clés courtes en snake_case (ex. revenus_nets_mensuels, epargne_precaution, credit_immobilier, objectifs, tolerance_risque). Ne stockez jamais de numéros de compte, IBAN, mots de passe ou identifiants.",
+      "Mémorise de façon durable des faits sur la situation financière de l'utilisateur, pour les conversations futures. Fusionne avec le profil existant : chaque clé fournie remplace l'ancienne valeur ; une valeur null supprime la clé. Utilisez des clés courtes en snake_case (ex. ville, code_postal, magasins_proches, moyen_de_transport, regime_alimentaire, revenus_nets_mensuels, epargne_precaution, credit_immobilier, objectifs, tolerance_risque). Ne stockez jamais de numéros de compte, IBAN, mots de passe ou identifiants.",
     schema: z.object({
       mises_a_jour: z
         .record(z.string(), z.unknown())
@@ -60,6 +62,61 @@ const TOOLS = [
       await db.user.update({ where: { id: ctx.userId }, data: { financialProfile: JSON.stringify(profile) } });
       return { ok: true, profil: profile };
     },
+  }),
+  tool({
+    name: "optimiser_panier",
+    description:
+      "Construit le panier le moins cher qui tient dans le budget, à partir des offres trouvées (prix, format, magasin, promo). Compare au prix unitaire, garde les articles indispensables en premier et indique les économies. Appelez-le après avoir cherché les prix et promotions en ligne près de chez l'utilisateur.",
+    schema: z.object({
+      budget: eur("Budget total en euros"),
+      articles: z
+        .array(
+          z.object({
+            produit: z.string(),
+            quantite_souhaitee: z.number().positive().describe("Quantité voulue, dans l'unité indiquée"),
+            unite: z.string().describe("kg, L, pièce, rouleau..."),
+            priorite: z.enum(["indispensable", "utile", "bonus"]),
+            offres: z
+              .array(
+                z.object({
+                  magasin: z.string(),
+                  prix: eur("Prix d'un lot"),
+                  quantite_par_prix: z.number().positive().describe("Quantité contenue dans un lot, dans l'unité de l'article"),
+                  promo: z.string().optional(),
+                }),
+              )
+              .max(10),
+          }),
+        )
+        .min(1)
+        .max(60),
+    }),
+    run: (i) => optimizeBasket(i),
+  }),
+  tool({
+    name: "comparer_voyages",
+    description:
+      "Compare le coût complet de plusieurs projets de voyage (transport, logement, repas, activités, transport sur place, marge pour imprévus) face au budget. Appelez-le après avoir cherché des prix réels de transport et de logement.",
+    schema: z.object({
+      budget_total: eur("Budget total du voyage"),
+      voyageurs: z.number().int().min(1).max(20),
+      marge_imprevus_pct: pct("Marge pour imprévus en % (10 par défaut)").optional(),
+      options: z
+        .array(
+          z.object({
+            destination: z.string(),
+            transport_total: eur("Transport aller-retour pour tous les voyageurs"),
+            logement_par_nuit: eur("Logement par nuit pour tout le groupe"),
+            nuits: z.number().int().min(0).max(60),
+            repas_par_personne_par_jour: eur("Budget repas par personne et par jour"),
+            activites_total: eur("Activités et visites pour tout le groupe"),
+            transport_local_total: eur("Transports sur place").optional(),
+          }),
+        )
+        .min(1)
+        .max(8),
+    }),
+    run: (i) => compareTrips(i),
   }),
   tool({
     name: "projection_epargne",
@@ -188,7 +245,9 @@ export function toolDefinitions(): Anthropic.Beta.BetaToolUnion[] {
   return [
     ...custom,
     // Recherche web côté serveur Anthropic : taux actuels, plafonds réglementaires, barèmes fiscaux...
-    { type: "web_search_20260318", name: "web_search", max_uses: 3, user_location: { type: "approximate", country: "FR" } },
+    { type: "web_search_20260318", name: "web_search", max_uses: 10, user_location: { type: "approximate", country: "FR" } },
+    // Lecture de pages trouvées (catalogues de promotions, fiches de prix, offres de voyage)
+    { type: "web_fetch_20260318", name: "web_fetch", max_uses: 6 },
   ];
 }
 
@@ -225,5 +284,8 @@ export const TOOL_LABELS: Record<string, string> = {
   strategie_dettes: "Stratégie de remboursement",
   analyse_budget: "Analyse du budget",
   acheter_ou_louer: "Simulation achat vs location",
-  web_search: "Recherche de données à jour",
+  web_search: "Recherche des meilleures offres",
+  web_fetch: "Lecture d'une page d'offres",
+  optimiser_panier: "Optimisation du panier",
+  comparer_voyages: "Comparaison des voyages",
 };

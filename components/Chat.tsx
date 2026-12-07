@@ -9,10 +9,10 @@ type Msg = { role: "user" | "assistant"; text: string; tools?: string[]; notice?
 type Conv = { id: string; title: string };
 
 const SUGGESTIONS = [
+  "J'ai 40 € pour faire les courses de la semaine pour 2, je suis à Lyon 7e. Optimise-moi le panier.",
+  "Je veux partir 4 jours en mars avec 600 € pour deux, depuis Paris. Quelles sont les meilleures options ?",
+  "Mon forfait mobile me coûte 19,99 €/mois, je trouve moins cher pour le même usage ?",
   "J'ai 15 000 € d'épargne : je rembourse mon crédit auto à 5,9 % ou j'investis ?",
-  "Analyse mon budget : 2 800 € nets, loyer 850 €, courses 400 €, sorties 250 €…",
-  "Vaut-il mieux acheter un appartement à 280 000 € ou rester locataire à 1 100 €/mois ?",
-  "Comment répartir 300 €/mois entre Livret A, assurance-vie et PEA sur 20 ans ?",
 ];
 
 export function Chat({ userName, used: initialUsed, quota }: { userName: string | null; used: number; quota: number }) {
@@ -136,7 +136,7 @@ export function Chat({ userName, used: initialUsed, quota }: { userName: string 
           ))}
         </div>
         <div className="sidebar-foot">
-          <span>{used} / {quota} questions ce mois-ci</span>
+          <span>{used} / {quota} demandes ce mois-ci</span>
           <div className="quota-bar"><span style={{ width: `${Math.min(100, (used / quota) * 100)}%` }} /></div>
           <Link href="/compte" className="muted">Mon compte et abonnement →</Link>
         </div>
@@ -147,8 +147,8 @@ export function Chat({ userName, used: initialUsed, quota }: { userName: string 
           <div className="messages-inner">
             {messages.length === 0 && (
               <div className="empty">
-                <h2>Bonjour{userName ? ` ${userName}` : ""}, quelle décision financière on optimise ?</h2>
-                <p className="muted">Décrivez votre situation et vos options : l&apos;agent chiffre chaque scénario et vous recommande le meilleur.</p>
+                <h2>Bonjour{userName ? ` ${userName}` : ""}, qu'est-ce qu'on optimise aujourd'hui ?</h2>
+                <p className="muted">Dites ce que vous voulez faire et votre budget : l&apos;agent cherche les meilleures offres et vous dit exactement quoi faire.</p>
                 <div className="suggestions">
                   {SUGGESTIONS.map((s) => (
                     <button key={s} onClick={() => send(s)}>{s}</button>
@@ -185,7 +185,7 @@ export function Chat({ userName, used: initialUsed, quota }: { userName: string 
               onKeyDown={(e) => {
                 if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(input); }
               }}
-              placeholder="Posez votre question financière…"
+              placeholder="Ex. : j\u2019ai 40 € pour les courses…"
               rows={1}
               disabled={busy}
             />
