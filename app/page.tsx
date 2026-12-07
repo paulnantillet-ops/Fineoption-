@@ -39,7 +39,7 @@ export default async function Home() {
               <table>
                 <tbody>
                   <tr><th>Magasin</th><th>Articles</th><th>Total</th></tr>
-                  <tr><td>Lidl</td><td>Légumes, pâtes, œufs, lait</td><td>24,10 €</td></tr>
+                  <tr><td>Lidl</td><td>Légumes, pâtes, œufs, lait</td><td>23,90 €</td></tr>
                   <tr><td>Carrefour Market</td><td>Poulet (promo -34 %)</td><td>9,80 €</td></tr>
                   <tr><td>Too Good To Go</td><td>Panier boulangerie</td><td>4,39 €</td></tr>
                 </tbody>
