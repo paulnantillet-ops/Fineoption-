@@ -4,9 +4,10 @@ export interface Plan {
   id: PlanId;
   name: string;
   priceLabel: string;
+  /** Prix mensuel TTC en euros, débité par SumUp */
+  amount: number;
   monthlyQuestions: number;
   features: string[];
-  stripePriceEnv: string;
   highlighted?: boolean;
 }
 
@@ -15,8 +16,8 @@ export const PLANS: Plan[] = [
     id: "essentiel",
     name: "Essentiel",
     priceLabel: "9,90 €",
+    amount: 9.9,
     monthlyQuestions: 150,
-    stripePriceEnv: "STRIPE_PRICE_ESSENTIEL",
     features: [
       "150 demandes par mois",
       "Courses, vacances, achats, abonnements",
@@ -28,8 +29,8 @@ export const PLANS: Plan[] = [
     id: "premium",
     name: "Premium",
     priceLabel: "24,90 €",
+    amount: 24.9,
     monthlyQuestions: 1000,
-    stripePriceEnv: "STRIPE_PRICE_PREMIUM",
     highlighted: true,
     features: [
       "1 000 demandes par mois",
@@ -42,9 +43,4 @@ export const PLANS: Plan[] = [
 
 export function getPlan(id: string | null | undefined): Plan | undefined {
   return PLANS.find((p) => p.id === id);
-}
-
-export function planFromPriceId(priceId: string | undefined): PlanId | undefined {
-  if (!priceId) return undefined;
-  return PLANS.find((p) => process.env[p.stripePriceEnv] === priceId)?.id;
 }

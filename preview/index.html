@@ -286,7 +286,7 @@ const P=[
  {n:'Premium',p:'24,90 €',hl:1,f:['1 000 demandes par mois','Tout Essentiel inclus','Idéal pour toutes les dépenses du foyer','Grandes décisions : immobilier, crédit, placements']}
 ];
 document.getElementById('prices').innerHTML=P.map(p=>`<div class="plan${p.hl?' hl':''}">${p.hl?'<span class="tag">Le plus choisi</span>':''}<h3>${p.n}</h3><div class="amt">${p.p} <small>/ mois</small></div><div style="color:var(--muted)">Sans engagement, résiliable en un clic.</div><ul>${p.f.map(x=>`<li>${x}</li>`).join('')}</ul><button class="btn${p.hl?' dark':' ghost'}" data-plan="${p.n}" type="button">Choisir ${p.n}</button></div>`).join('');
-document.getElementById('prices').addEventListener('click',e=>{const b=e.target.closest('button[data-plan]');if(b)document.getElementById('msg').textContent=`Dans l'application, « Choisir ${b.dataset.plan} » ouvre le paiement sécurisé Stripe.`});
+document.getElementById('prices').addEventListener('click',e=>{const b=e.target.closest('button[data-plan]');if(b)document.getElementById('msg').textContent=`Dans l'application, « Choisir ${b.dataset.plan} » ouvre le paiement sécurisé SumUp.`});
 play('courses');
 }
 </script>

@@ -15,18 +15,43 @@ model User {
   passwordHash       String
   createdAt          DateTime       @default(now())
 
-  // Abonnement (synchronisé par le webhook Stripe)
-  stripeCustomerId   String?        @unique
-  subscriptionId     String?        @unique
-  subscriptionStatus String?        // active, trialing, past_due, canceled...
+  // Abonnement (géré par l'application, paiements par SumUp)
+  subscriptionStatus String?        // active, past_due, canceled
   plan               String?        // "essentiel" | "premium"
+  nextPlan           String?        // changement d'offre appliqué au prochain renouvellement
   currentPeriodEnd   DateTime?
+  cancelAtPeriodEnd  Boolean        @default(false)
+  // Carte enregistrée chez SumUp (customer_id SumUp = id de l'utilisateur)
+  sumupCustomerCreated Boolean      @default(false)
+  paymentToken       String?
+  cardLast4          String?
+  failedAttempts     Int            @default(0)
+  nextRetryAt        DateTime?
 
   // Mémoire persistante de l'agent : profil financier (JSON)
   financialProfile   String         @default("{}")
 
   conversations      Conversation[]
   usage              Usage[]
+  payments           Payment[]
+}
+
+// Chaque tentative de paiement SumUp (mise en place de la carte, premier mois, renouvellements)
+model Payment {
+  id                String   @id @default(cuid())
+  userId            String
+  user              User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  checkoutId        String   @unique
+  checkoutReference String   @unique
+  kind              String   // "setup" | "first" | "renewal"
+  plan              String
+  amount            Float
+  status            String   // PENDING | PAID | FAILED | EXPIRED
+  transactionCode   String?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  @@index([userId, createdAt])
 }
 
 model Conversation {

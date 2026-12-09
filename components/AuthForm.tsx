@@ -27,7 +27,7 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
     }
     const next = params.get("suite");
     const offre = params.get("offre");
-    router.push(next && next.startsWith("/") && !next.startsWith("//") ? next : offre ? `/compte?offre=${offre}` : "/dashboard");
+    router.push(next && next.startsWith("/") && !next.startsWith("//") ? next : offre ? `/abonnement?offre=${offre}` : "/dashboard");
     router.refresh();
   }
 

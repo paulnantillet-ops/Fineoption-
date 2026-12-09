@@ -16,15 +16,16 @@ et un agent IA (Claude Opus 5.5) qui optimise chaque décision financière de l'
   - `lire/mettre_a_jour_profil_financier` : mémoire persistante de la situation de l'utilisateur
   - `web_search` (côté Anthropic) : taux et barèmes à jour, avec sources
 - **Réponses en streaming**, historique des conversations, rendu Markdown (tableaux).
-- **Abonnement Stripe** : Checkout, portail client (changement d'offre, factures, résiliation),
-  webhook de synchronisation du statut.
+- **Abonnement par SumUp** : la carte est enregistrée au premier paiement (widget SumUp, 3-D Secure),
+  puis débitée chaque mois par une tâche quotidienne. Relances automatiques en cas de refus (J+1, J+3, J+5),
+  résiliation et changement d'offre depuis le compte, historique des paiements.
 - **Quotas mensuels** par offre (Essentiel 150 questions, Premium 1 000), remboursés si une question échoue.
 - **Repli automatique** côté serveur si une requête est refusée par un classifieur de sécurité (`fallbacks: "default"`).
 
 ## Stack
 
 Next.js 15 (App Router) · TypeScript · Prisma (SQLite en local, PostgreSQL en prod) ·
-SDK `@anthropic-ai/sdk` · Stripe · sessions JWT (`jose`) + mots de passe `bcryptjs`.
+SDK `@anthropic-ai/sdk` · SumUp (`@sumup/sdk`) · sessions JWT (`jose`) + mots de passe `bcryptjs`.
 
 ## Démarrage local
 
@@ -38,17 +39,25 @@ npm run dev                   # http://localhost:3000
 Clé Claude : créez une clé API sur https://platform.claude.com et mettez-la dans `ANTHROPIC_API_KEY`
 (ou, en local, `ant auth login`, que le SDK détecte automatiquement).
 
-Pour tester l'agent sans Stripe en local : `DEV_BYPASS_SUBSCRIPTION="true"` (ignoré en production).
+Pour tester l'agent sans paiement en local : `DEV_BYPASS_SUBSCRIPTION="true"` (ignoré en production).
 
-## Configurer Stripe
+## Configurer SumUp
 
-1. Dans le tableau de bord Stripe, créez un produit « FinOptim » avec deux **prix récurrents mensuels**
-   (9,90 € et 24,90 €) ; copiez leurs IDs dans `STRIPE_PRICE_ESSENTIEL` et `STRIPE_PRICE_PREMIUM`.
-2. Activez le **portail client** (Paramètres → Facturation → Portail client) et autorisez le changement d'offre
-   entre ces deux prix.
-3. Webhook vers `https://votre-domaine/api/stripe/webhook` avec les événements
-   `checkout.session.completed`, `customer.subscription.created|updated|deleted`.
-   En local : `stripe listen --forward-to localhost:3000/api/stripe/webhook`.
+1. **Clé API** : dans votre tableau de bord SumUp, section Développeurs, créez une clé secrète (`sup_sk_...`)
+   et mettez-la dans `SUMUP_API_KEY`. Mettez votre **code marchand** dans `SUMUP_MERCHANT_CODE`.
+2. **Paiements récurrents** : demandez au support SumUp d'activer les paiements en ligne et les
+   paiements récurrents (cartes enregistrées) sur votre compte.
+3. **Renouvellements** : `vercel.json` lance `/api/cron/renew` chaque jour à 6 h 17 (UTC). Définissez
+   `CRON_SECRET` dans Vercel ; Vercel l'envoie automatiquement. Ailleurs, appelez cette URL une fois par jour
+   avec l'en-tête `Authorization: Bearer <CRON_SECRET>`.
+4. **Notifications** : SumUp prévient `APP_URL/api/billing/webhook` quand un paiement change d'état ;
+   l'application revérifie toujours le paiement auprès de SumUp.
+
+**À tester avec une clé de test SumUp avant d'ouvrir au public** (non vérifiable sans compte) :
+- le widget de paiement SumUp s'affiche et enregistre la carte ;
+- après ce premier paiement, SumUp conserve-t-il le montant ou le rembourse-t-il ? L'application gère les deux
+  cas (si remboursé, elle débite le premier mois aussitôt) ; vérifiez dans l'historique que l'abonné n'est débité qu'une fois ;
+- un renouvellement : mettez une date passée dans `currentPeriodEnd` (`npx prisma studio`) puis appelez `/api/cron/renew`.
 
 ## Mise en production
 
@@ -72,9 +81,9 @@ Pour tester l'agent sans Stripe en local : `DEV_BYPASS_SUBSCRIPTION="true"` (ign
 ## Structure
 
 ```
-app/                 pages (accueil, connexion, inscription, dashboard, compte) et routes API
+app/                 pages (accueil, connexion, inscription, dashboard, compte, abonnement) et routes API
 components/          Chat (interface de l'agent), cartes de tarifs, formulaires
 lib/agent/           prompt système, outils (schémas Zod), calculs financiers, boucle agentique
-lib/                 auth, base de données, Stripe, offres, quotas
+lib/                 auth, base de données, paiements SumUp (billing.ts), offres, quotas
 prisma/schema.prisma modèle de données
 ```

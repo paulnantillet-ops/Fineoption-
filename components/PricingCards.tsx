@@ -19,10 +19,9 @@ export function PricingCards({ loggedIn, currentPlan }: { loggedIn: boolean; cur
           {currentPlan === p.id ? (
             <button className="btn btn-ghost btn-block" disabled>Votre offre actuelle</button>
           ) : loggedIn ? (
-            <form action="/api/stripe/checkout" method="post">
-              <input type="hidden" name="plan" value={p.id} />
-              <button className={`btn btn-block ${p.highlighted ? "" : "btn-ghost"}`}>Choisir {p.name}</button>
-            </form>
+            <a href={`/abonnement?offre=${p.id}`} className={`btn btn-block ${p.highlighted ? "" : "btn-ghost"}`}>
+              Choisir {p.name}
+            </a>
           ) : (
             <a href={`/inscription?offre=${p.id}`} className={`btn btn-block ${p.highlighted ? "" : "btn-ghost"}`}>
               Choisir {p.name}

@@ -50,5 +50,6 @@ export async function getCurrentUser() {
 
 export function hasActiveSubscription(user: { subscriptionStatus: string | null }) {
   if (process.env.DEV_BYPASS_SUBSCRIPTION === "true" && process.env.NODE_ENV !== "production") return true;
-  return user.subscriptionStatus === "active" || user.subscriptionStatus === "trialing";
+  // past_due : paiement refusé, l'accès reste ouvert pendant les nouvelles tentatives.
+  return user.subscriptionStatus === "active" || user.subscriptionStatus === "past_due";
 }

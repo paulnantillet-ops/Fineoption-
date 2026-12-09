@@ -1,5 +1,5 @@
 import { destroySession } from "@/lib/auth";
-import { appUrl } from "@/lib/stripe";
+import { appUrl } from "@/lib/billing";
 
 export async function POST() {
   await destroySession();
