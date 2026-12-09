@@ -14,6 +14,7 @@ import {
 } from "react";
 import type { Usage } from "@/lib/schema";
 import { authConfigured, getSupabase } from "@/lib/supabase-browser";
+import { ManageDialog, PaymentDialog } from "./Billing";
 import { CloseIcon } from "./icons";
 
 type AuthContextValue = {
@@ -27,8 +28,10 @@ type AuthContextValue = {
   openLogin: (reason?: string) => void;
   signOut: () => Promise<void>;
   authFetch: (path: string, init?: RequestInit) => Promise<Response>;
-  /** Ouvre l'espace Stripe de gestion de l'abonnement. Renvoie un message d'erreur, ou null. */
+  /** Ouvre la fenêtre « Mon abonnement ». Renvoie un message d'erreur, ou null. */
   openPortal: () => Promise<string | null>;
+  /** Prépare le paiement SumUp et ouvre le formulaire de carte. Renvoie un code d'erreur, ou null. */
+  startSubscription: () => Promise<string | null>;
 };
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -44,6 +47,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [ready, setReady] = useState(!authConfigured);
   const [usage, setUsage] = useState<Usage | null>(null);
   const [login, setLogin] = useState<{ open: boolean; reason?: string }>({ open: false });
+  const [checkoutId, setCheckoutId] = useState<string | null>(null);
+  const [manageOpen, setManageOpen] = useState(false);
 
   useEffect(() => {
     const supabase = getSupabase();
@@ -103,18 +108,31 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const closeLogin = useCallback(() => setLogin({ open: false }), []);
 
   const openPortal = useCallback(async () => {
+    setManageOpen(true);
+    return null;
+  }, []);
+
+  const startSubscription = useCallback(async () => {
     try {
-      const response = await authFetch("/api/portal", { method: "POST" });
-      const data = (await response.json().catch(() => ({}))) as { url?: string };
-      if (response.ok && data.url) {
-        window.location.assign(data.url);
+      const response = await authFetch("/api/checkout", { method: "POST", body: JSON.stringify({ cgv: true }) });
+      const data = (await response.json().catch(() => ({}))) as { checkoutId?: string; error?: string };
+      if (response.ok && data.checkoutId) {
+        setManageOpen(false);
+        setCheckoutId(data.checkoutId);
         return null;
       }
+      return data.error ?? "server";
     } catch {
-      // On renvoie le message ci-dessous.
+      return "network";
     }
-    return "Impossible d’ouvrir la gestion de l’abonnement pour le moment.";
   }, [authFetch]);
+
+  const closePayment = useCallback(() => setCheckoutId(null), []);
+  const paid = useCallback(() => {
+    setCheckoutId(null);
+    window.location.assign("/?abonnement=ok");
+  }, []);
+  const closeManage = useCallback(() => setManageOpen(false), []);
 
   const value = useMemo<AuthContextValue>(
     () => ({
@@ -128,14 +146,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       signOut,
       authFetch,
       openPortal,
+      startSubscription,
     }),
-    [ready, session, usage, refreshUsage, openLogin, signOut, authFetch, openPortal],
+    [ready, session, usage, refreshUsage, openLogin, signOut, authFetch, openPortal, startSubscription],
   );
 
   return (
     <AuthContext.Provider value={value}>
       {children}
       {login.open && <LoginDialog reason={login.reason} onClose={closeLogin} />}
+      {checkoutId && <PaymentDialog checkoutId={checkoutId} authFetch={authFetch} onClose={closePayment} onPaid={paid} />}
+      {manageOpen && (
+        <ManageDialog
+          authFetch={authFetch}
+          onClose={closeManage}
+          onChanged={() => void refreshUsage()}
+          onPayAgain={() => void startSubscription()}
+        />
+      )}
     </AuthContext.Provider>
   );
 }

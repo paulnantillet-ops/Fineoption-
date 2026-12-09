@@ -7,7 +7,7 @@ import { useAuth } from "./AuthProvider";
 const SOON = "Les abonnements ouvrent très bientôt. En attendant, l’accès Découverte est gratuit.";
 
 export function Pricing() {
-  const { configured, session, usage, openLogin, authFetch, openPortal } = useAuth();
+  const { configured, session, usage, openLogin, startSubscription, openPortal } = useAuth();
   const [cgv, setCgv] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
@@ -19,25 +19,18 @@ export function Pricing() {
     if (!session) return openLogin("Connecte-toi pour t’abonner à Fineoption+.");
     if (!cgv) return setMessage("Coche la case pour accepter les conditions générales.");
     setBusy(true);
-    try {
-      const response = await authFetch("/api/checkout", { method: "POST", body: JSON.stringify({ cgv: true }) });
-      const data = (await response.json().catch(() => ({}))) as { url?: string; error?: string };
-      if (response.ok && data.url) {
-        window.location.assign(data.url);
-        return;
-      }
-      setMessage(
-        data.error === "config"
-          ? SOON
-          : data.error === "already"
-            ? "Ton abonnement Fineoption+ est déjà actif."
+    const error = await startSubscription();
+    setBusy(false);
+    if (!error) return;
+    setMessage(
+      error === "config"
+        ? SOON
+        : error === "already"
+          ? "Ton abonnement Fineoption+ est déjà actif."
+          : error === "network"
+            ? "Connexion perdue. Réessaie dans un instant."
             : "Le paiement n’a pas pu s’ouvrir. Réessaie dans un instant.",
-      );
-    } catch {
-      setMessage("Connexion perdue. Réessaie dans un instant.");
-    } finally {
-      setBusy(false);
-    }
+    );
   }
 
   async function manage() {
@@ -97,7 +90,7 @@ export function Pricing() {
             {message && <p className="msg">{message}</p>}
           </div>
         </div>
-        <p className="note plans-note">TVA non applicable, article 293&nbsp;B du CGI. Paiement sécurisé par Stripe.</p>
+        <p className="note plans-note">TVA non applicable, article 293&nbsp;B du CGI. Paiement sécurisé par SumUp.</p>
       </div>
     </section>
   );

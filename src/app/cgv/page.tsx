@@ -40,14 +40,16 @@ export default function Cgv() {
 
       <h2>5. Paiement et renouvellement</h2>
       <p>
-        Le paiement se fait par carte bancaire via Stripe. Fineoption n’a jamais accès à ton numéro de carte.
-        L’abonnement se renouvelle automatiquement chaque mois, à la date de ta souscription.
+        Le paiement se fait par carte bancaire via SumUp. Fineoption n’a jamais accès à ton numéro de carte : SumUp
+        l’enregistre avec ton accord pour les paiements suivants. L’abonnement se renouvelle automatiquement chaque mois,
+        à la date de ta souscription. Si un paiement est refusé, il est retenté jusqu’à trois fois dans les jours qui
+        suivent ; sans paiement, l’abonnement s’arrête et ton compte repasse à la formule Découverte.
       </p>
 
       <h2>6. Résiliation</h2>
       <p>
         Tu peux résilier à tout moment, sans frais, depuis «&nbsp;Mon compte&nbsp;» puis «&nbsp;Gérer mon
-        abonnement&nbsp;». La résiliation prend effet à la fin du mois déjà payé.
+        abonnement&nbsp;» et «&nbsp;Résilier&nbsp;». La résiliation prend effet à la fin du mois déjà payé.
       </p>
 
       <h2>7. Droit de rétractation</h2>

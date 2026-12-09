@@ -15,9 +15,9 @@ export default function Confidentialite() {
       <ul>
         <li>Ton adresse e-mail, pour ton compte et ta connexion.</li>
         <li>Tes recherches&nbsp;: le texte de ta demande, ton budget, ta ville et la date.</li>
-        <li>Ton abonnement&nbsp;: sa formule, son statut et ton identifiant client chez Stripe.</li>
+        <li>Ton abonnement&nbsp;: sa formule, son statut, ses dates, l’historique des paiements et les 4 derniers chiffres de ta carte.</li>
       </ul>
-      <p>Ton numéro de carte bancaire est traité uniquement par Stripe. Fineoption n’y a jamais accès.</p>
+      <p>Ton numéro de carte bancaire est traité et conservé uniquement par SumUp. Fineoption n’y a jamais accès et ne garde qu’un jeton qui permet à SumUp de débiter l’abonnement.</p>
 
       <h2>Pourquoi&nbsp;?</h2>
       <ul>
@@ -34,7 +34,7 @@ export default function Confidentialite() {
           Anthropic&nbsp;: l’intelligence artificielle qui traite ta recherche. Le texte de ta demande, ton budget et ta
           ville lui sont transmis, pas ton e-mail.
         </li>
-        <li>Stripe&nbsp;: paiement de l’abonnement.</li>
+        <li>SumUp&nbsp;: paiement de l’abonnement.</li>
       </ul>
       <p>
         Certains de ces prestataires peuvent traiter des données hors de l’Union européenne, notamment aux États-Unis.

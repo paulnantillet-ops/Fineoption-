@@ -26,7 +26,7 @@ export const config = {
 };
 
 export class ConfigError extends Error {
-  constructor(public service: "anthropic" | "supabase" | "stripe") {
+  constructor(public service: "anthropic" | "supabase" | "sumup") {
     super(`Configuration manquante : ${service}`);
   }
 }

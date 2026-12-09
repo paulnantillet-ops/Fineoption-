@@ -5,7 +5,6 @@ import { supabaseAdmin } from "./supabase-admin";
 
 export type Profile = {
   plan: "free" | "plus";
-  stripe_customer_id: string | null;
   subscription_status: string | null;
 };
 
@@ -14,14 +13,13 @@ export async function getProfile(user: User): Promise<Profile> {
   const db = supabaseAdmin();
   const { data, error } = await db
     .from("profiles")
-    .select("plan, stripe_customer_id, subscription_status")
+    .select("plan, subscription_status")
     .eq("id", user.id)
     .maybeSingle();
   if (error) throw error;
   if (data) {
     return {
       plan: data.plan === "plus" ? "plus" : "free",
-      stripe_customer_id: data.stripe_customer_id ?? null,
       subscription_status: data.subscription_status ?? null,
     };
   }
@@ -29,7 +27,7 @@ export async function getProfile(user: User): Promise<Profile> {
     .from("profiles")
     .upsert({ id: user.id, email: user.email ?? null }, { onConflict: "id", ignoreDuplicates: true });
   if (insertError) throw insertError;
-  return { plan: "free", stripe_customer_id: null, subscription_status: null };
+  return { plan: "free", subscription_status: null };
 }
 
 /** Début du mois en cours, en temps universel. */

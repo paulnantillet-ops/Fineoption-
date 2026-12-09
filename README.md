@@ -9,7 +9,7 @@
 - **Lieu précis** : chaque option s'ouvre sur Google Maps, avec l'itinéraire depuis la ville de la personne quand c'est près.
 - **Comptes sans mot de passe** : connexion par lien envoyé par e-mail (Supabase).
 - **Quotas** : 3 recherches gratuites par mois, 60 avec Fineoption+ (réglables).
-- **Abonnement Fineoption+ à 4,99 € par mois** avec Stripe, résiliable en ligne en quelques clics.
+- **Abonnement Fineoption+ à 4,99 € par mois** payé par carte avec SumUp, renouvelé automatiquement chaque mois, résiliable en ligne en quelques clics.
 - **Bons plans du moment**, page tarifs, questions fréquentes, et modèles de pages légales à compléter.
 
 ## Ce que ça coûte
@@ -19,17 +19,17 @@
 | Claude (Anthropic) | À l'usage, 5 $ minimum pour commencer | L'IA et les recherches web |
 | Supabase | Gratuit pour démarrer | Comptes et base de données |
 | Vercel | Gratuit pour tester, plan Pro à 20 $ par mois | Mettre le site en ligne |
-| Stripe | 1,5 % + 0,25 € par paiement par carte européenne, plus 0,7 % pour les abonnements | Encaisser les abonnements |
+| SumUp | Commission par paiement en ligne, selon ton contrat SumUp (vérifie-la dans ton compte) | Encaisser les abonnements |
 
 **Coût d'une recherche Fineoption.** Chaque recherche web coûte 1 centime de dollar (10 $ les 1 000), et une demande en fait au plus 4. Avec le modèle par défaut, Claude Haiku 5.5, le texte coûte très peu (0,10 $ par million de jetons en entrée, 0,50 $ en sortie). Compte donc **quelques centimes par demande**, surtout à cause des recherches web. Claude Sonnet 5.5 donne des réponses plus fines, mais coûte environ 20 fois plus cher en texte.
 
-**Rentabilité.** Si un abonné fait ses 60 recherches du mois, il peut coûter jusqu'à environ 3 €. La plupart en feront beaucoup moins. N'oublie pas les frais Stripe et les cotisations URSSAF sur ce que tu encaisses. Pour réduire les coûts, baisse `WEB_SEARCH_MAX_USES` ou `NEXT_PUBLIC_PLUS_MONTHLY_LIMIT`.
+**Rentabilité.** Si un abonné fait ses 60 recherches du mois, il peut coûter jusqu'à environ 3 €. La plupart en feront beaucoup moins. N'oublie pas la commission SumUp et les cotisations URSSAF sur ce que tu encaisses. Pour réduire les coûts, baisse `WEB_SEARCH_MAX_USES` ou `NEXT_PUBLIC_PLUS_MONTHLY_LIMIT`.
 
 **Vercel.** L'offre gratuite est faite pour les projets personnels. Avant d'encaisser des abonnements, vérifie leurs conditions d'utilisation : il faudra sans doute passer au plan Pro.
 
 ## Mettre le site en ligne, étape par étape
 
-Tu peux faire les étapes 1 à 3 tout de suite. L'étape 4 (Stripe) se fait quand tu as ton numéro SIRET.
+Tu peux faire les étapes 1 à 3 tout de suite. L'étape 4 (SumUp) se fait quand tu as ton numéro SIRET.
 
 ### 1. Supabase : les comptes et la base de données
 
@@ -50,32 +50,41 @@ Tu peux faire les étapes 1 à 3 tout de suite. L'étape 4 (Stripe) se fait quan
 
 1. Crée un compte sur [vercel.com](https://vercel.com) avec ton compte GitHub.
 2. Clique sur **Add New > Project** et choisis le projet **Fineoption-**.
-3. Dans **Environment Variables**, ajoute chaque ligne du fichier [`.env.example`](.env.example) avec tes vraies valeurs (laisse celles de Stripe vides pour l'instant).
+3. Dans **Environment Variables**, ajoute chaque ligne du fichier [`.env.example`](.env.example) avec tes vraies valeurs (laisse celles de SumUp vides pour l'instant).
 4. Clique sur **Deploy**. Vercel te donne une adresse, par exemple `https://fineoption.vercel.app`.
 5. Mets cette adresse dans `NEXT_PUBLIC_SITE_URL` sur Vercel, et dans **Site URL** sur Supabase (étape 1.3). Puis, sur Vercel, relance le déploiement (**Deployments > Redeploy**).
 
-### 4. Stripe : l'abonnement (quand tu as ton SIRET)
+### 4. SumUp : l'abonnement (quand tu as ton SIRET)
 
-1. Crée un compte sur [stripe.com](https://stripe.com) et active-le (SIRET, pièce d'identité, IBAN).
-2. **Commence en mode test** : tu peux tout essayer sans vrai paiement, avec la carte `4242 4242 4242 4242`.
-3. Dans **Catalogue de produits**, crée le produit « Fineoption+ » avec un prix récurrent de 4,99 € par mois. Copie l'identifiant du prix (il commence par `price_`) dans `STRIPE_PRICE_ID`.
-4. Dans **Développeurs > Clés API**, copie la clé secrète dans `STRIPE_SECRET_KEY`.
-5. Dans **Développeurs > Webhooks**, ajoute l'adresse `https://ton-site/api/stripe/webhook` avec ces événements : `checkout.session.completed`, `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`. Copie le secret (il commence par `whsec_`) dans `STRIPE_WEBHOOK_SECRET`.
-6. Dans **Paramètres > Facturation > Portail client**, active le portail et la résiliation des abonnements.
-7. Ajoute ces trois variables sur Vercel, puis relance le déploiement.
+SumUp n'a pas d'abonnements tout faits : c'est le site qui les gère. Au premier paiement, SumUp enregistre la carte de la personne (avec son accord), puis le site la débite de 4,99 € chaque mois.
+
+1. **Demande au support SumUp** d'activer sur ton compte les **paiements en ligne** et les **paiements récurrents** (cartes enregistrées). Sans ça, le premier paiement marchera mais pas les renouvellements.
+2. Dans ton tableau de bord SumUp, section **Développeurs**, crée une **clé API** (elle commence par `sup_sk_`) et copie-la dans `SUMUP_API_KEY`.
+3. Copie ton **code marchand** (dans ton profil SumUp) dans `SUMUP_MERCHANT_CODE`.
+4. Invente un mot de passe long et au hasard et mets-le dans `CRON_SECRET`. Vercel s'en sert pour lancer chaque matin la tâche qui renouvelle les abonnements (fichier `vercel.json`).
+5. Ajoute ces trois variables sur Vercel, puis relance le déploiement.
+6. Dans Supabase, relance le fichier [`supabase/schema.sql`](supabase/schema.sql) (SQL Editor > New query > Run) : il ajoute ce qu'il faut pour les abonnements, sans rien effacer.
+
+**À tester avant d'ouvrir au public, avec une petite carte à toi :**
+- abonne-toi : le formulaire de carte SumUp doit s'afficher et ton compte doit passer à Fineoption+ ;
+- regarde dans SumUp combien tu as été débité. Selon SumUp, le premier paiement est soit gardé, soit remboursé tout de suite (simple vérification de la carte). Le site gère les deux cas : s'il est remboursé, il débite aussitôt le premier mois. Vérifie que tu n'as payé qu'une fois 4,99 € ;
+- résilie puis reprends ton abonnement depuis « Mon compte » > « Gérer mon abonnement » ;
+- tu peux te rembourser ensuite depuis ton compte SumUp.
+
+**Si un paiement est refusé**, le site réessaie 1, 3 puis 5 jours plus tard. La personne garde l'accès en attendant, et peut payer avec une autre carte depuis « Gérer mon abonnement ». Après le dernier refus, elle repasse à la formule gratuite.
 
 ### 5. Avant d'ouvrir au public
 
 - **Pages légales** : complète chaque passage entre crochets dans `src/app/mentions-legales/page.tsx`, `src/app/cgv/page.tsx` et `src/app/confidentialite/page.tsx` (tu peux les modifier directement sur GitHub, avec le crayon). Fais-les relire si tu as un doute, surtout la partie sur le droit de rétractation.
 - **Médiateur de la consommation** : c'est obligatoire pour vendre à des particuliers. Choisis-en un et indique-le dans les pages légales.
 - **Bons plans** : mets-les à jour dans `src/content/bons-plans.ts`.
-- **Prix affiché** : si tu changes le prix dans Stripe, change aussi « 4,99 € » dans `src/components/Pricing.tsx` et dans les conditions générales.
+- **Prix** : il est réglé dans `src/lib/billing-rules.ts` (`PLUS_PRICE_EUR`). Si tu le changes, change aussi « 4,99 € » dans `src/components/Pricing.tsx`, `src/components/Billing.tsx` et les conditions générales.
 
 ## Sécurité
 
 - **Ce projet GitHub est public** : tout le monde peut lire le code. Tu peux le passer en privé dans **Settings > General > Danger Zone > Change visibility**.
 - Ne mets **jamais** tes clés dans le code ni sur GitHub : seulement dans les variables d'environnement de Vercel, ou dans un fichier `.env.local` sur ton ordi (il est ignoré par Git).
-- La clé secrète Supabase et la clé Stripe donnent accès à tout : ne les montre à personne.
+- La clé secrète Supabase et la clé API SumUp donnent accès à tout : ne les montre à personne.
 
 ## Pour les curieux : lancer le site sur son ordi
 
@@ -95,6 +104,7 @@ npm run build                # vérifie que le site se construit
 - `src/lib/search.ts` : la recherche. Claude utilise l'outil de recherche web d'Anthropic, puis rend son résultat par un outil au format strict (`src/lib/prompt.ts`).
 - `src/lib/sources.ts` : garde seulement les sources vraiment trouvées pendant la recherche, et enlève les adresses non sourcées.
 - `src/app/api/search/route.ts` : vérifie le compte et le quota, puis envoie les étapes de la recherche au fur et à mesure.
-- `src/app/api/checkout`, `portal` et `stripe/webhook` : l'abonnement.
+- `src/lib/billing.ts` et `src/lib/billing-rules.ts` : l'abonnement SumUp (premier paiement, renouvellements, relances).
+- `src/app/api/checkout`, `subscription`, `sumup/webhook` et `cron/renew` : les routes de l'abonnement.
 - `supabase/schema.sql` : la base de données.
 - Les polices sont hébergées sur le site lui-même : aucune donnée n'est envoyée à Google Fonts.

@@ -59,7 +59,7 @@ export function SearchApp({ children }: { children: ReactNode }) {
     refresh.current = refreshUsage;
   }, [refreshUsage]);
 
-  // Retour de la page de paiement Stripe.
+  // Retour après le paiement de l'abonnement.
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     if (params.get("abonnement") !== "ok") return;
