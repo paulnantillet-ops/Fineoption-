@@ -1,7 +1,7 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  serverExternalPackages: ["@prisma/client", "bcryptjs", "@anthropic-ai/sdk"],
+  poweredByHeader: false,
 };
 
 export default nextConfig;
