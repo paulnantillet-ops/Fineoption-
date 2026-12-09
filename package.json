@@ -1,37 +1,34 @@
 {
-  "name": "finoptim",
-  "version": "1.0.0",
-  "description": "",
+  "name": "fineoption",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Fineoption : l'IA qui trouve la meilleure option pour chaque dépense, selon ton budget et ta ville.",
   "scripts": {
     "dev": "next dev",
-    "build": "prisma generate && next build",
+    "build": "next build",
     "start": "next start",
-    "lint": "next lint",
-    "typecheck": "tsc --noEmit",
-    "db:push": "prisma db push"
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
   },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
   "dependencies": {
-    "@anthropic-ai/sdk": "^1.17.0",
-    "@prisma/client": "^6.19.3",
-    "bcryptjs": "^3.0.3",
-    "jose": "^6.3.0",
-    "next": "^15.5.29",
-    "react": "^19.3.1",
-    "react-dom": "^19.3.1",
-    "react-markdown": "^10.1.0",
-    "remark-gfm": "^4.0.1",
-    "stripe": "^23.2.0",
-    "zod": "^4.6.7"
+    "@anthropic-ai/sdk": "1.14.0",
+    "@fontsource-variable/inter": "5.3.0",
+    "@fontsource/inter-tight": "5.3.0",
+    "@supabase/supabase-js": "2.119.2",
+    "next": "16.4.6",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "stripe": "23.2.0",
+    "zod": "4.6.7"
   },
   "devDependencies": {
-    "@types/node": "^26.6.11",
-    "@types/react": "^19.3.3",
-    "@types/react-dom": "^19.3.0",
-    "prisma": "^6.19.3",
-    "typescript": "^5.9.3"
+    "@types/node": "22.20.7",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "typescript": "5.9.3",
+    "vitest": "5.1.2"
   },
-  "private": true
+  "engines": {
+    "node": ">=20.9"
+  }
 }

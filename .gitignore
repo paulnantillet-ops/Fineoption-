@@ -1,7 +1,12 @@
 node_modules
 .next
-.env
-*.db
-*.db-journal
-next-env.d.ts
+out
+coverage
+.vercel
 *.tsbuildinfo
+next-env.d.ts
+
+# Fichiers de clés : ne jamais les envoyer sur GitHub
+.env
+.env*.local
+.env.production

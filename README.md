@@ -1,80 +1,100 @@
-# FinOptim — SaaS d'agent IA financier par abonnement
+# Fineoption
 
-Application web complète : landing page + tarifs, inscription/connexion, abonnement mensuel Stripe,
-et un agent IA (Claude Opus 5.5) qui optimise chaque décision financière de l'utilisateur.
+**L'IA qui trouve la meilleure option pour chaque dépense.** Tu dis ce que tu veux faire, ton budget et ta ville. Fineoption cherche les prix du jour sur internet, compare trois options, te montre où aller sur la carte et ce qu'il te restera.
 
-## Fonctionnalités
+## Ce que fait le site
 
-- **Agent IA financier** (`lib/agent/`) : boucle agentique avec outils de calcul déterministes,
-  pour que chaque chiffre vienne d'un calcul exact et non d'une estimation du modèle :
-  - `projection_epargne` : intérêts composés, versements, frais, inflation, fiscalité
-  - `simulation_pret` : mensualité, coût total, remboursement anticipé
-  - `comparer_options` : VAN / TRI de N options (LOA vs achat, rembourser vs investir…)
-  - `strategie_dettes` : avalanche vs boule de neige
-  - `analyse_budget` : 50/30/20, taux d'épargne, taux d'endettement, épargne de précaution
-  - `acheter_ou_louer` : patrimoine net acheteur vs locataire à horizon donné
-  - `lire/mettre_a_jour_profil_financier` : mémoire persistante de la situation de l'utilisateur
-  - `web_search` (côté Anthropic) : taux et barèmes à jour, avec sources
-- **Réponses en streaming**, historique des conversations, rendu Markdown (tableaux).
-- **Abonnement Stripe** : Checkout, portail client (changement d'offre, factures, résiliation),
-  webhook de synchronisation du statut.
-- **Quotas mensuels** par offre (Essentiel 150 questions, Premium 1 000), remboursés si une question échoue.
-- **Repli automatique** côté serveur si une requête est refusée par un classifieur de sécurité (`fallbacks: "default"`).
+- **Recherche en direct** : l'IA Claude cherche sur internet les prix du moment et les vrais lieux près de la ville indiquée. Elle classe trois options face au budget.
+- **Sources vérifiées** : un prix est marqué « Prix vérifié » seulement s'il vient d'une page vraiment trouvée pendant la recherche, avec le lien vers cette page. Sinon il est marqué « Prix estimé ». Une adresse n'est affichée que si elle vient d'une page trouvée.
+- **Lieu précis** : chaque option s'ouvre sur Google Maps, avec l'itinéraire depuis la ville de la personne quand c'est près.
+- **Comptes sans mot de passe** : connexion par lien envoyé par e-mail (Supabase).
+- **Quotas** : 3 recherches gratuites par mois, 60 avec Fineoption+ (réglables).
+- **Abonnement Fineoption+ à 4,99 € par mois** avec Stripe, résiliable en ligne en quelques clics.
+- **Bons plans du moment**, page tarifs, questions fréquentes, et modèles de pages légales à compléter.
 
-## Stack
+## Ce que ça coûte
 
-Next.js 15 (App Router) · TypeScript · Prisma (SQLite en local, PostgreSQL en prod) ·
-SDK `@anthropic-ai/sdk` · Stripe · sessions JWT (`jose`) + mots de passe `bcryptjs`.
+| Service | Prix | Pour quoi |
+| --- | --- | --- |
+| Claude (Anthropic) | À l'usage, 5 $ minimum pour commencer | L'IA et les recherches web |
+| Supabase | Gratuit pour démarrer | Comptes et base de données |
+| Vercel | Gratuit pour tester, plan Pro à 20 $ par mois | Mettre le site en ligne |
+| Stripe | 1,5 % + 0,25 € par paiement par carte européenne, plus 0,7 % pour les abonnements | Encaisser les abonnements |
 
-## Démarrage local
+**Coût d'une recherche Fineoption.** Chaque recherche web coûte 1 centime de dollar (10 $ les 1 000), et une demande en fait au plus 4. Avec le modèle par défaut, Claude Haiku 5.5, le texte coûte très peu (0,10 $ par million de jetons en entrée, 0,50 $ en sortie). Compte donc **quelques centimes par demande**, surtout à cause des recherches web. Claude Sonnet 5.5 donne des réponses plus fines, mais coûte environ 20 fois plus cher en texte.
+
+**Rentabilité.** Si un abonné fait ses 60 recherches du mois, il peut coûter jusqu'à environ 3 €. La plupart en feront beaucoup moins. N'oublie pas les frais Stripe et les cotisations URSSAF sur ce que tu encaisses. Pour réduire les coûts, baisse `WEB_SEARCH_MAX_USES` ou `NEXT_PUBLIC_PLUS_MONTHLY_LIMIT`.
+
+**Vercel.** L'offre gratuite est faite pour les projets personnels. Avant d'encaisser des abonnements, vérifie leurs conditions d'utilisation : il faudra sans doute passer au plan Pro.
+
+## Mettre le site en ligne, étape par étape
+
+Tu peux faire les étapes 1 à 3 tout de suite. L'étape 4 (Stripe) se fait quand tu as ton numéro SIRET.
+
+### 1. Supabase : les comptes et la base de données
+
+1. Crée un compte sur [supabase.com](https://supabase.com), puis un projet. Choisis une région en Europe.
+2. Va dans **SQL Editor**, clique sur **New query**, colle tout le fichier [`supabase/schema.sql`](supabase/schema.sql), puis clique sur **Run**.
+3. Va dans **Authentication > URL Configuration**. Mets l'adresse de ton site dans **Site URL** (tu l'auras à l'étape 3). Ajoute aussi la même adresse dans **Redirect URLs**.
+4. Va dans **Project Settings > API Keys** et note trois choses : l'adresse du projet, la clé publique (« publishable » ou « anon ») et la clé secrète (« secret » ou « service_role »).
+5. **Important avant d'ouvrir au public** : l'envoi d'e-mails inclus dans Supabase est limité à 2 messages par heure, et seulement vers les membres de ton équipe Supabase. Pour que tout le monde puisse se connecter, branche un service d'envoi d'e-mails dans **Authentication > Emails > SMTP Settings** (par exemple Brevo ou Resend, qui ont des offres gratuites).
+
+### 2. Claude : l'IA
+
+1. Crée un compte sur [platform.claude.com](https://platform.claude.com).
+2. Dans **Billing**, ajoute des crédits (5 $ minimum).
+3. Dans **Limits**, fixe une limite de dépense par mois. Comme ça, pas de mauvaise surprise.
+4. Dans **API Keys**, crée une clé et garde-la de côté.
+
+### 3. Vercel : mettre le site en ligne
+
+1. Crée un compte sur [vercel.com](https://vercel.com) avec ton compte GitHub.
+2. Clique sur **Add New > Project** et choisis le projet **Fineoption-**.
+3. Dans **Environment Variables**, ajoute chaque ligne du fichier [`.env.example`](.env.example) avec tes vraies valeurs (laisse celles de Stripe vides pour l'instant).
+4. Clique sur **Deploy**. Vercel te donne une adresse, par exemple `https://fineoption.vercel.app`.
+5. Mets cette adresse dans `NEXT_PUBLIC_SITE_URL` sur Vercel, et dans **Site URL** sur Supabase (étape 1.3). Puis, sur Vercel, relance le déploiement (**Deployments > Redeploy**).
+
+### 4. Stripe : l'abonnement (quand tu as ton SIRET)
+
+1. Crée un compte sur [stripe.com](https://stripe.com) et active-le (SIRET, pièce d'identité, IBAN).
+2. **Commence en mode test** : tu peux tout essayer sans vrai paiement, avec la carte `4242 4242 4242 4242`.
+3. Dans **Catalogue de produits**, crée le produit « Fineoption+ » avec un prix récurrent de 4,99 € par mois. Copie l'identifiant du prix (il commence par `price_`) dans `STRIPE_PRICE_ID`.
+4. Dans **Développeurs > Clés API**, copie la clé secrète dans `STRIPE_SECRET_KEY`.
+5. Dans **Développeurs > Webhooks**, ajoute l'adresse `https://ton-site/api/stripe/webhook` avec ces événements : `checkout.session.completed`, `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`. Copie le secret (il commence par `whsec_`) dans `STRIPE_WEBHOOK_SECRET`.
+6. Dans **Paramètres > Facturation > Portail client**, active le portail et la résiliation des abonnements.
+7. Ajoute ces trois variables sur Vercel, puis relance le déploiement.
+
+### 5. Avant d'ouvrir au public
+
+- **Pages légales** : complète chaque passage entre crochets dans `src/app/mentions-legales/page.tsx`, `src/app/cgv/page.tsx` et `src/app/confidentialite/page.tsx` (tu peux les modifier directement sur GitHub, avec le crayon). Fais-les relire si tu as un doute, surtout la partie sur le droit de rétractation.
+- **Médiateur de la consommation** : c'est obligatoire pour vendre à des particuliers. Choisis-en un et indique-le dans les pages légales.
+- **Bons plans** : mets-les à jour dans `src/content/bons-plans.ts`.
+- **Prix affiché** : si tu changes le prix dans Stripe, change aussi « 4,99 € » dans `src/components/Pricing.tsx` et dans les conditions générales.
+
+## Sécurité
+
+- **Ce projet GitHub est public** : tout le monde peut lire le code. Tu peux le passer en privé dans **Settings > General > Danger Zone > Change visibility**.
+- Ne mets **jamais** tes clés dans le code ni sur GitHub : seulement dans les variables d'environnement de Vercel, ou dans un fichier `.env.local` sur ton ordi (il est ignoré par Git).
+- La clé secrète Supabase et la clé Stripe donnent accès à tout : ne les montre à personne.
+
+## Pour les curieux : lancer le site sur son ordi
+
+Il faut [Node.js](https://nodejs.org) version 20.9 ou plus.
 
 ```bash
 npm install
-cp .env.example .env          # puis remplissez les valeurs
-npx prisma db push            # crée la base SQLite
-npm run dev                   # http://localhost:3000
+cp .env.example .env.local   # puis remplis les valeurs
+npm run dev                  # le site tourne sur http://localhost:3000
+npm test                     # lance les tests
+npm run build                # vérifie que le site se construit
 ```
 
-Clé Claude : créez une clé API sur https://platform.claude.com et mettez-la dans `ANTHROPIC_API_KEY`
-(ou, en local, `ant auth login`, que le SDK détecte automatiquement).
+## Comment c'est construit
 
-Pour tester l'agent sans Stripe en local : `DEV_BYPASS_SUBSCRIPTION="true"` (ignoré en production).
-
-## Configurer Stripe
-
-1. Dans le tableau de bord Stripe, créez un produit « FinOptim » avec deux **prix récurrents mensuels**
-   (9,90 € et 24,90 €) ; copiez leurs IDs dans `STRIPE_PRICE_ESSENTIEL` et `STRIPE_PRICE_PREMIUM`.
-2. Activez le **portail client** (Paramètres → Facturation → Portail client) et autorisez le changement d'offre
-   entre ces deux prix.
-3. Webhook vers `https://votre-domaine/api/stripe/webhook` avec les événements
-   `checkout.session.completed`, `customer.subscription.created|updated|deleted`.
-   En local : `stripe listen --forward-to localhost:3000/api/stripe/webhook`.
-
-## Mise en production
-
-- Passez `provider = "postgresql"` dans `prisma/schema.prisma` (Neon, Supabase, RDS…).
-- Hébergez sur Vercel, Railway, Fly.io… (`maxDuration` de `/api/chat` = 300 s : les analyses complexes prennent du temps).
-- `AUTH_SECRET` long et aléatoire, `APP_URL` = votre domaine.
-- Coûts : chaque question consomme des tokens Claude (outils + éventuelles recherches web). Surveillez
-  le coût moyen par question dans la console Anthropic et ajustez `AGENT_EFFORT` (`medium` = moins cher)
-  ou les quotas dans `lib/plans.ts` pour garder votre marge.
-
-## Avant de lancer commercialement (France)
-
-- **Réglementation** : un conseil en investissement personnalisé relève du statut de CIF (immatriculation ORIAS,
-  adhésion à une association agréée par l'AMF). L'application est positionnée comme outil d'information et
-  d'aide à la décision (prompt, interface, pied de page). Faites valider ce positionnement par un juriste.
-- **RGPD** : politique de confidentialité, CGU/CGV, registre des traitements, droit à l'effacement
-  (supprimer le compte supprime conversations et profil en cascade), hébergement UE recommandé.
-- **Sécurité** : ajoutez une limitation de débit sur `/api/auth/*`, la vérification d'email et la réinitialisation
-  de mot de passe.
-
-## Structure
-
-```
-app/                 pages (accueil, connexion, inscription, dashboard, compte) et routes API
-components/          Chat (interface de l'agent), cartes de tarifs, formulaires
-lib/agent/           prompt système, outils (schémas Zod), calculs financiers, boucle agentique
-lib/                 auth, base de données, Stripe, offres, quotas
-prisma/schema.prisma modèle de données
-```
+- **Next.js** (React) pour le site et les routes `/api`.
+- `src/lib/search.ts` : la recherche. Claude utilise l'outil de recherche web d'Anthropic, puis rend son résultat par un outil au format strict (`src/lib/prompt.ts`).
+- `src/lib/sources.ts` : garde seulement les sources vraiment trouvées pendant la recherche, et enlève les adresses non sourcées.
+- `src/app/api/search/route.ts` : vérifie le compte et le quota, puis envoie les étapes de la recherche au fur et à mesure.
+- `src/app/api/checkout`, `portal` et `stripe/webhook` : l'abonnement.
+- `supabase/schema.sql` : la base de données.
+- Les polices sont hébergées sur le site lui-même : aucune donnée n'est envoyée à Google Fonts.
