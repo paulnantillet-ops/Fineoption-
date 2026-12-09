@@ -1,6 +1,6 @@
 # FinOptim — SaaS d'agent IA financier par abonnement
 
-Application web complète : landing page + tarifs, inscription/connexion, abonnement mensuel Stripe,
+Application web complète : landing page + tarifs, inscription/connexion, abonnement mensuel payé par SumUp,
 et un agent IA (Claude Opus 5.5) qui optimise chaque décision financière de l'utilisateur.
 
 ## Fonctionnalités
