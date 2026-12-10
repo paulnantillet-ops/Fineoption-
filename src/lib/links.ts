@@ -1,3 +1,6 @@
+import { dateCourte, dateLongue, nuits } from "./format";
+import type { FineReservation } from "./schema";
+
 const enc = encodeURIComponent;
 
 /** Ouvre Google Maps sur un lieu, sans clé ni frais. */
@@ -9,6 +12,48 @@ export const mapsRoute = (from: string, to: string) =>
 
 /** Recherche web, quand aucune source n'a pu être vérifiée. */
 export const webSearch = (query: string) => `https://www.google.com/search?q=${enc(query)}`;
+
+/** Lien qui ouvre la réservation déjà remplie aux bonnes dates. */
+export function bookingLink(r: FineReservation): string {
+  switch (r.type) {
+    case "vol": {
+      const quand = r.dateFin ? `on ${r.dateDebut} through ${r.dateFin}` : `on ${r.dateDebut} one way`;
+      return `https://www.google.com/travel/flights?q=${enc(`Flights from ${r.depart} to ${r.arrivee} ${quand}`)}&hl=fr&curr=EUR`;
+    }
+    case "hotel": {
+      const params = new URLSearchParams({
+        ss: [r.nom, r.arrivee].filter(Boolean).join(", "),
+        checkin: r.dateDebut,
+        checkout: r.dateFin,
+        group_adults: String(r.personnes || 2),
+        no_rooms: String(r.chambres || 1),
+        group_children: "0",
+      });
+      return `https://www.booking.com/searchresults.fr.html?${params.toString()}`;
+    }
+    case "train":
+      return webSearch(`train ${r.depart} ${r.arrivee} ${dateLongue(r.dateDebut)}`);
+    default:
+      return webSearch(`${r.nom || r.arrivee} billets ${dateLongue(r.dateDebut)}`);
+  }
+}
+
+/** Texte du lien de réservation, avec les dates. */
+export function bookingLabel(r: FineReservation): string {
+  const fin = r.dateFin ? ` → ${dateCourte(r.dateFin)}` : "";
+  switch (r.type) {
+    case "vol":
+      return `Vols ${r.depart} → ${r.arrivee}, ${dateCourte(r.dateDebut)}${r.dateFin ? ` et ${dateCourte(r.dateFin)}` : ""}`;
+    case "hotel": {
+      const n = nuits(r.dateDebut, r.dateFin);
+      return `${r.nom || "Hôtel"}, ${dateCourte(r.dateDebut)}${fin} (${n} nuit${n > 1 ? "s" : ""})`;
+    }
+    case "train":
+      return `Trains ${r.depart} → ${r.arrivee}, ${dateCourte(r.dateDebut)}${r.dateFin ? ` et ${dateCourte(r.dateFin)}` : ""}`;
+    default:
+      return `${r.nom || r.arrivee}, ${dateCourte(r.dateDebut)}${fin}`;
+  }
+}
 
 /** Sites officiels des enseignes courantes, reconnus dans le texte d'une option. */
 const BRANDS: [RegExp, string, string][] = [

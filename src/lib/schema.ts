@@ -5,12 +5,37 @@ export const searchRequestSchema = z.object({
   besoin: z.string().trim().min(3).max(300),
   budget: z.coerce.number().int().positive().max(1_000_000),
   ville: z.string().trim().max(80).default(""),
+  /** Dates souhaitées, en texte libre (ex. « du 10 au 12 mars »). */
+  dates: z.string().trim().max(80).default(""),
 });
 export type SearchRequest = z.infer<typeof searchRequestSchema>;
 
 export const sourceSchema = z.object({
   titre: z.string(),
   url: z.string(),
+});
+
+/** Une ligne du détail : un produit de la liste de courses, un vol, une nuit d'hôtel, un billet… */
+export const ligneSchema = z.object({
+  article: z.string(),
+  precision: z.string(),
+  quantite: z.string(),
+  prix: z.number(),
+  verifie: z.boolean(),
+});
+
+export const RESERVATION_TYPES = ["vol", "hotel", "train", "autre"] as const;
+
+/** Ce qu'il faut pour préparer un lien de réservation aux bonnes dates. */
+export const reservationSchema = z.object({
+  type: z.enum(RESERVATION_TYPES),
+  nom: z.string(),
+  depart: z.string(),
+  arrivee: z.string(),
+  dateDebut: z.string(),
+  dateFin: z.string(),
+  personnes: z.number(),
+  chambres: z.number(),
 });
 
 export const optionSchema = z.object({
@@ -25,6 +50,9 @@ export const optionSchema = z.object({
   ville: z.string(),
   proche: z.boolean(),
   enLigne: z.boolean(),
+  quand: z.string(),
+  lignes: z.array(ligneSchema),
+  reservations: z.array(reservationSchema),
   sources: z.array(sourceSchema),
 });
 
@@ -38,6 +66,8 @@ export const resultSchema = z.object({
 });
 
 export type FineSource = z.infer<typeof sourceSchema>;
+export type FineLigne = z.infer<typeof ligneSchema>;
+export type FineReservation = z.infer<typeof reservationSchema>;
 export type FineOption = z.infer<typeof optionSchema>;
 export type FineResult = z.infer<typeof resultSchema>;
 

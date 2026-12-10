@@ -1,18 +1,73 @@
 import type { ReactNode } from "react";
-import { dot, eur, fr } from "@/lib/format";
-import { mapsRoute, mapsSearch, officialSites, webSearch } from "@/lib/links";
-import type { FineOption, FineResult, SearchRequest } from "@/lib/schema";
-import { GlobeIcon, PinIcon } from "./icons";
+import { dot, eur, fr, somme } from "@/lib/format";
+import { bookingLabel, bookingLink, mapsRoute, mapsSearch, officialSites, webSearch } from "@/lib/links";
+import type { FineLigne, FineOption, FineResult, SearchRequest } from "@/lib/schema";
+import { BookIcon, CalendarIcon, GlobeIcon, PinIcon } from "./icons";
 
 export type ResultMode = "example" | "loading" | "done";
 
 const isWebUrl = (url: string) => /^https?:\/\//i.test(url);
+/** Lignes visibles avant « Voir la suite ». */
+const VISIBLES = 6;
 
 function ExternalLink({ href, children }: { href: string; children: ReactNode }) {
   return (
     <a href={href} target="_blank" rel="noopener noreferrer">
       {children}
     </a>
+  );
+}
+
+/** Le prix total : la somme exacte des lignes quand il y a un détail. */
+export const totalOf = (o: FineOption) => (o.lignes.length ? somme(o.lignes.map((l) => l.prix)) : o.prix);
+
+function Ligne({ ligne }: { ligne: FineLigne }) {
+  return (
+    <li>
+      <span className="la">
+        <b>{fr(ligne.article)}</b>
+        {ligne.quantite && <span className="lq">{fr(ligne.quantite)}</span>}
+        {ligne.precision && <small>{fr(ligne.precision)}</small>}
+      </span>
+      <span className={`lp${ligne.verifie ? " ok" : ""}`} title={ligne.verifie ? "Prix vérifié" : "Prix estimé"}>
+        {ligne.prix === 0 ? "Gratuit" : `${ligne.verifie ? "" : "≈ "}${eur(ligne.prix)}`}
+      </span>
+    </li>
+  );
+}
+
+function Lignes({ lignes, total }: { lignes: FineLigne[]; total: number }) {
+  const shown = lignes.slice(0, VISIBLES);
+  const rest = lignes.slice(VISIBLES);
+  return (
+    <div className="detail">
+      <ul className="lines">
+        {shown.map((ligne, i) => (
+          <Ligne key={`${i}-${ligne.article}`} ligne={ligne} />
+        ))}
+      </ul>
+      {rest.length > 0 && (
+        <details className="more">
+          <summary>
+            <span className="when-closed">
+              Voir les {rest.length} autre{rest.length > 1 ? "s" : ""} ligne{rest.length > 1 ? "s" : ""}
+            </span>
+            <span className="when-open">Réduire la liste</span>
+          </summary>
+          <ul className="lines">
+            {rest.map((ligne, i) => (
+              <Ligne key={`${i}-${ligne.article}`} ligne={ligne} />
+            ))}
+          </ul>
+        </details>
+      )}
+      <p className="ltotal">
+        <span>
+          Total{lignes.length > 1 ? `, ${lignes.length} lignes` : ""}
+        </span>
+        <b>{eur(total)}</b>
+      </p>
+    </div>
   );
 }
 
@@ -29,13 +84,22 @@ function OptionCard({
   scale: number;
   ville: string;
 }) {
-  const over = o.prix > budget;
-  const cut = over ? (budget / o.prix) * 100 : 100;
+  const total = totalOf(o);
+  const over = total > budget;
+  const cut = over ? (budget / total) * 100 : 100;
   const where = [o.lieu, o.adresse || o.ville].filter(Boolean).join(", ");
-  const priceQuery = o.enseigne && !o.nom.toLowerCase().includes(o.enseigne.toLowerCase()) ? `${o.nom} ${o.enseigne}` : o.nom;
+  const priceQuery =
+    o.enseigne && !o.nom.toLowerCase().includes(o.enseigne.toLowerCase()) ? `${o.nom} ${o.enseigne}` : o.nom;
   const sources = o.sources.filter((s) => isWebUrl(s.url));
   const officials = sources.length ? [] : officialSites([o.enseigne, o.nom, o.lieu].join(" "));
   const text = [dot(o.detail), dot(o.pourquoi)].filter(Boolean).join(" ");
+  const verified = o.lignes.filter((l) => l.verifie).length;
+  const allVerified = o.lignes.length > 0 ? verified === o.lignes.length : o.prixVerifie;
+  const badge = allVerified
+    ? { cls: "ok", text: o.lignes.length > 1 ? "Prix vérifiés" : "Prix vérifié" }
+    : verified > 0
+        ? { cls: "part", text: `${verified} prix vérifié${verified > 1 ? "s" : ""} sur ${o.lignes.length}` }
+        : { cls: "est", text: "Prix estimés" };
 
   return (
     <article className={`opt${index === 0 ? " best" : ""}`}>
@@ -44,22 +108,44 @@ function OptionCard({
         {index === 0 && <span className="olab">Meilleure option</span>}
       </div>
       <h3 className="oname">{fr(o.nom || `Option ${index + 1}`)}</h3>
+      {o.quand && (
+        <p className="when">
+          <CalendarIcon />
+          <span>{fr(o.quand)}</span>
+        </p>
+      )}
       <div className="oprow">
-        <p className={`oprice${over ? " neg" : ""}`}>{eur(o.prix)}</p>
-        <span className={`badge ${o.prixVerifie ? "ok" : "est"}`}>{o.prixVerifie ? "Prix vérifié" : "Prix estimé"}</span>
+        <p className={`oprice${over ? " neg" : ""}`}>{eur(total)}</p>
+        <span className={`badge ${badge.cls}`}>{badge.text}</span>
       </div>
-      {over && <p className="over">Dépasse ton budget de {eur(o.prix - budget)}</p>}
+      {over && <p className="over">Dépasse ton budget de {eur(somme([total, -budget]))}</p>}
       <div className="track">
         <div
           className="bar"
           style={{
-            width: `${Math.max(2, (o.prix / scale) * 100)}%`,
+            width: `${Math.max(2, (total / scale) * 100)}%`,
             ...(over ? { background: `linear-gradient(90deg, var(--c) ${cut}%, var(--coral) ${cut}%)` } : {}),
           }}
         />
         <div className="tick" style={{ left: `${(budget / scale) * 100}%` }} />
       </div>
       {text && <p className="otext">{fr(text)}</p>}
+
+      {o.lignes.length > 0 && <Lignes lignes={o.lignes} total={total} />}
+
+      {o.reservations.length > 0 && (
+        <div className="book">
+          <span className="book-title">
+            <BookIcon />
+            Réserver aux bonnes dates
+          </span>
+          {o.reservations.map((r, i) => (
+            <ExternalLink key={`${i}-${r.type}`} href={bookingLink(r)}>
+              {fr(bookingLabel(r))} ↗
+            </ExternalLink>
+          ))}
+        </div>
+      )}
 
       {o.enLigne ? (
         <div className="place">
@@ -129,28 +215,34 @@ export function ResultView({
   result,
   request,
   queries,
+  legende,
 }: {
   mode: ResultMode;
   result: FineResult | null;
   request: SearchRequest;
   queries: string[];
+  /** Phrase sous le verdict pour un exemple. */
+  legende?: string;
 }) {
   const loading = mode === "loading";
   const out = !loading && !!result?.horsPerimetre;
   const options = loading ? [] : result?.options ?? [];
-  const best = options[0];
-  const left = best ? request.budget - best.prix : null;
-  const scale = Math.max(request.budget, ...options.map((o) => o.prix)) * 1.08 || 1;
+  const totals = options.map(totalOf);
+  const best = totals[0];
+  const left = best === undefined ? null : somme([request.budget, -best]);
+  const scale = Math.max(request.budget, ...totals) * 1.08 || 1;
 
   const verdict = loading ? "Je cherche les meilleures options pour toi…" : result?.verdict || "Voici ce que j’ai trouvé.";
   const caption =
     mode === "example"
-      ? "Exemple de réponse : week-end à Barcelone à deux, depuis Nantes."
+      ? legende || "Exemple de réponse."
       : loading
         ? `Recherche en cours pour « ${request.besoin} ». Ça prend souvent 20 à 60 secondes.`
         : out
           ? "Cette demande sort du cadre de Fineoption."
-          : `Pour ta demande : « ${request.besoin} »${request.ville ? `, depuis ${request.ville}` : ""}.`;
+          : `Pour ta demande : « ${request.besoin} »${request.ville ? `, depuis ${request.ville}` : ""}${
+              request.dates ? `, ${request.dates}` : ""
+            }.`;
 
   return (
     <section className="band results" id="resultat" aria-live="polite" aria-busy={loading}>
@@ -175,7 +267,7 @@ export function ResultView({
               </div>
               <div>
                 <span className="flab">Meilleure option</span>
-                <b>{best ? eur(best.prix) : "—"}</b>
+                <b>{best === undefined ? "—" : eur(best)}</b>
               </div>
               <div className={`rest${left !== null && left < 0 ? " neg" : ""}`}>
                 <span className="flab">{left !== null && left < 0 ? "Il te manque" : "Il te reste"}</span>
@@ -229,8 +321,8 @@ export function ResultView({
               <p className="note">
                 {fr(
                   mode === "example"
-                    ? "Exemple avec des prix estimés. Lance ta recherche : Fineoption cherche les prix du jour sur internet et te donne ses sources."
-                    : "« Prix vérifié » : lu sur une page web au moment de ta recherche, avec la source. « Prix estimé » : calculé d’après les tarifs habituels. Vérifie toujours le prix final avant d’acheter.",
+                    ? "Exemple avec des prix estimés (≈). Lance ta recherche : Fineoption cherche les prix du jour sur internet, ligne par ligne, et te donne ses sources."
+                    : "Un prix sans « ≈ » a été lu sur une page web au moment de ta recherche, avec la source. « ≈ » : prix estimé d’après les tarifs habituels. Vérifie toujours le prix final avant d’acheter ou de réserver.",
                 )}
               </p>
             </div>

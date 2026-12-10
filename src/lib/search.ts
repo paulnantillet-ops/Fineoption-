@@ -64,7 +64,8 @@ async function attempt(
     const stream = client.messages.stream(
       {
         model: config.model,
-        max_tokens: 4096,
+        // Une liste de courses détaillée sur 3 magasins peut être longue.
+        max_tokens: 8000,
         system: systemPrompt(todayParis()),
         messages,
         tools: [webSearch, resultTool],

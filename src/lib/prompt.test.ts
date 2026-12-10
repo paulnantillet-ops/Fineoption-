@@ -1,12 +1,17 @@
 import { describe, expect, it } from "vitest";
 import { resultTool, systemPrompt, userMessage } from "./prompt";
-import { optionSchema, resultSchema, searchRequestSchema } from "./schema";
+import { ligneSchema, optionSchema, reservationSchema, resultSchema, searchRequestSchema } from "./schema";
 
 describe("outil donner_resultat", () => {
   it("demande exactement les champs que le serveur vérifie", () => {
     const schema = resultTool.input_schema;
     expect([...schema.required].sort()).toEqual(Object.keys(resultSchema.shape).sort());
-    expect([...schema.properties.options.items.required].sort()).toEqual(Object.keys(optionSchema.shape).sort());
+    const item = schema.properties.options.items;
+    expect([...item.required].sort()).toEqual(Object.keys(optionSchema.shape).sort());
+    expect([...item.properties.lignes.items.required].sort()).toEqual(Object.keys(ligneSchema.shape).sort());
+    expect([...item.properties.reservations.items.required].sort()).toEqual(
+      Object.keys(reservationSchema.shape).sort(),
+    );
   });
 
   it("respecte les règles du mode strict", () => {
@@ -21,7 +26,7 @@ describe("outil donner_resultat", () => {
 describe("messages envoyés à l'IA", () => {
   it("contient la demande, le budget et la ville", () => {
     const request = searchRequestSchema.parse({ besoin: "  Un cadeau  ", budget: "50", ville: "Nantes" });
-    expect(userMessage(request)).toBe("Demande : Un cadeau\nBudget : 50 €\nVille : Nantes");
+    expect(userMessage(request)).toBe("Demande : Un cadeau\nBudget : 50 €\nVille : Nantes\nDates : non précisées");
     expect(systemPrompt("mercredi 9 décembre 2026")).toContain("mercredi 9 décembre 2026");
   });
 

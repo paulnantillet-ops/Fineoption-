@@ -6,6 +6,8 @@
 
 - **Recherche en direct** : l'IA Claude cherche sur internet les prix du moment et les vrais lieux près de la ville indiquée. Elle classe trois options face au budget.
 - **Sources vérifiées** : un prix est marqué « Prix vérifié » seulement s'il vient d'une page vraiment trouvée pendant la recherche, avec le lien vers cette page. Sinon il est marqué « Prix estimé ». Une adresse n'est affichée que si elle vient d'une page trouvée.
+- **Détail ligne par ligne** : une vraie liste de courses, produit par produit, avec la quantité, le magasin et le prix ; pour un voyage, le vol aller, le vol retour, l'hôtel, la chambre et les dates précises. Le total est toujours la somme exacte des lignes, et chaque prix lu sur une page est distingué des prix estimés (« ≈ »).
+- **Réservation aux bonnes dates** : un champ « Quand ? » pour donner ses dates, et des liens Google Flights et Booking déjà remplis avec les dates, le nombre de personnes et de chambres.
 - **Lieu précis** : chaque option s'ouvre sur Google Maps, avec l'itinéraire depuis la ville de la personne quand c'est près.
 - **Comptes sans mot de passe** : connexion par lien envoyé par e-mail (Supabase).
 - **Quotas** : 3 recherches gratuites par mois, 60 avec Fineoption+ (réglables).

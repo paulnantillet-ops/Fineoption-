@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
-import { EXEMPLE_DEMANDE, EXEMPLE_RESULTAT, IDEES } from "@/content/exemple";
+import { EXEMPLE_INITIAL, EXEMPLES, IDEES } from "@/content/exemple";
 import { fr } from "@/lib/format";
 import { readNdjson } from "@/lib/ndjson";
 import type { FineResult, SearchEvent, SearchRequest, Usage } from "@/lib/schema";
@@ -10,7 +10,22 @@ import { useAuth } from "./AuthProvider";
 import { Logo } from "./icons";
 import { ResultView, type ResultMode } from "./ResultView";
 
-type View = { mode: ResultMode; result: FineResult | null; request: SearchRequest; queries: string[] };
+type View = { mode: ResultMode; result: FineResult | null; request: SearchRequest; queries: string[]; legende?: string };
+
+const exempleView = (cle: keyof typeof EXEMPLES): View => ({
+  mode: "example",
+  result: EXEMPLES[cle].resultat,
+  request: EXEMPLES[cle].demande,
+  queries: [],
+  legende: EXEMPLES[cle].legende,
+});
+
+const formOf = (demande: SearchRequest) => ({
+  besoin: demande.besoin,
+  budget: String(demande.budget),
+  ville: demande.ville,
+  dates: demande.dates,
+});
 type Notice = { text: string; tone: "error" | "info"; action?: "login" | "plans" };
 
 class SearchFailure extends Error {
@@ -37,18 +52,9 @@ const MESSAGES: Record<string, Notice> = {
 
 export function SearchApp({ children }: { children: ReactNode }) {
   const { configured, session, usage, setUsage, refreshUsage, openLogin, authFetch } = useAuth();
-  const [form, setForm] = useState({
-    besoin: EXEMPLE_DEMANDE.besoin,
-    budget: String(EXEMPLE_DEMANDE.budget),
-    ville: EXEMPLE_DEMANDE.ville,
-  });
-  const [idea, setIdea] = useState<number | null>(1);
-  const [view, setView] = useState<View>({
-    mode: "example",
-    result: EXEMPLE_RESULTAT,
-    request: EXEMPLE_DEMANDE,
-    queries: [],
-  });
+  const [form, setForm] = useState(() => formOf(EXEMPLES[EXEMPLE_INITIAL].demande));
+  const [idea, setIdea] = useState<number | null>(() => IDEES.findIndex((i) => i.exemple === EXEMPLE_INITIAL));
+  const [view, setView] = useState<View>(() => exempleView(EXEMPLE_INITIAL));
   const [notice, setNotice] = useState<Notice | null>(null);
   const [toast, setToast] = useState("");
   const controller = useRef<AbortController | null>(null);
@@ -79,6 +85,7 @@ export function SearchApp({ children }: { children: ReactNode }) {
     const besoin = form.besoin.trim();
     const budget = Math.round(Number(form.budget));
     const ville = form.ville.trim();
+    const dates = form.dates.trim();
     if (besoin.length < 3) return setNotice({ text: "Écris ce que tu veux faire.", tone: "error" });
     if (!(budget > 0)) return setNotice({ text: "Indique ton budget en euros.", tone: "error" });
     if (!configured) return setNotice(MESSAGES.config);
@@ -88,7 +95,7 @@ export function SearchApp({ children }: { children: ReactNode }) {
     }
     if (usage && usage.remaining <= 0) return setNotice(MESSAGES.quota);
 
-    const request = { besoin, budget, ville };
+    const request = { besoin, budget, ville, dates };
     const previous = view;
     const abort = new AbortController();
     controller.current = abort;
@@ -134,10 +141,12 @@ export function SearchApp({ children }: { children: ReactNode }) {
   }
 
   function chooseIdea(index: number) {
-    const { demande } = IDEES[index];
-    setForm({ besoin: demande.besoin, budget: String(demande.budget), ville: demande.ville });
+    const { demande, exemple } = IDEES[index];
+    setForm(formOf(demande));
     setIdea(index);
     setNotice(null);
+    // Tant qu'aucune vraie recherche n'a été faite, l'idée montre aussi son exemple de réponse.
+    if (exemple && view.mode === "example") setView(exempleView(exemple));
   }
 
   return (
@@ -167,48 +176,62 @@ export function SearchApp({ children }: { children: ReactNode }) {
               </p>
             </div>
             <form className="composer" onSubmit={submit} noValidate>
-              <div className="field f-projet">
-                <label htmlFor="besoin">Ton projet</label>
-                <input
-                  id="besoin"
-                  type="text"
-                  maxLength={300}
-                  autoComplete="off"
-                  placeholder="Ex. : un cadeau de Noël pour ma mère"
-                  value={form.besoin}
-                  onChange={(event) => {
-                    setForm({ ...form, besoin: event.target.value });
-                    setIdea(null);
-                  }}
-                />
-              </div>
-              <div className="field f-budget">
-                <label htmlFor="budget">Budget</label>
-                <div className="money">
+              <div className="fields">
+                <div className="field f-projet">
+                  <label htmlFor="besoin">Ton projet</label>
                   <input
-                    id="budget"
-                    type="number"
-                    inputMode="numeric"
-                    min={1}
-                    step={1}
-                    placeholder="400"
-                    value={form.budget}
-                    onChange={(event) => setForm({ ...form, budget: event.target.value })}
+                    id="besoin"
+                    type="text"
+                    maxLength={300}
+                    autoComplete="off"
+                    placeholder="Ex. : un cadeau de Noël pour ma mère"
+                    value={form.besoin}
+                    onChange={(event) => {
+                      setForm({ ...form, besoin: event.target.value });
+                      setIdea(null);
+                    }}
                   />
-                  <span aria-hidden="true">€</span>
                 </div>
-              </div>
-              <div className="field f-ville">
-                <label htmlFor="ville">Ta ville</label>
-                <input
-                  id="ville"
-                  type="text"
-                  maxLength={80}
-                  autoComplete="address-level2"
-                  placeholder="Nantes"
-                  value={form.ville}
-                  onChange={(event) => setForm({ ...form, ville: event.target.value })}
-                />
+                <div className="field f-budget">
+                  <label htmlFor="budget">Budget</label>
+                  <div className="money">
+                    <input
+                      id="budget"
+                      type="number"
+                      inputMode="numeric"
+                      min={1}
+                      step={1}
+                      placeholder="400"
+                      value={form.budget}
+                      onChange={(event) => setForm({ ...form, budget: event.target.value })}
+                    />
+                    <span aria-hidden="true">€</span>
+                  </div>
+                </div>
+                <div className="field f-ville">
+                  <label htmlFor="ville">Ta ville</label>
+                  <input
+                    id="ville"
+                    type="text"
+                    maxLength={80}
+                    autoComplete="address-level2"
+                    placeholder="Nantes"
+                    value={form.ville}
+                    onChange={(event) => setForm({ ...form, ville: event.target.value })}
+                  />
+                </div>
+                <div className="field f-dates">
+                  <label htmlFor="dates">{fr("Quand ?")}</label>
+                  <input
+                    id="dates"
+                    type="text"
+                    maxLength={80}
+                    autoComplete="off"
+                    placeholder="Ex. : 10 au 12 mars"
+                    value={form.dates}
+                    onChange={(event) => setForm({ ...form, dates: event.target.value })}
+                  />
+                </div>
               </div>
               <button className={`go${loading ? " busy" : ""}`} type="submit">
                 {loading ? "Arrêter la recherche" : "Trouver la meilleure option"}
@@ -255,7 +278,13 @@ export function SearchApp({ children }: { children: ReactNode }) {
       </div>
 
       <main>
-        <ResultView mode={view.mode} result={view.result} request={view.request} queries={view.queries} />
+        <ResultView
+          mode={view.mode}
+          result={view.result}
+          request={view.request}
+          queries={view.queries}
+          legende={view.legende}
+        />
         {children}
       </main>
 
