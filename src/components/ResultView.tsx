@@ -50,7 +50,7 @@ function Lignes({ lignes, total }: { lignes: FineLigne[]; total: number }) {
         <details className="more">
           <summary>
             <span className="when-closed">
-              Voir les {rest.length} autre{rest.length > 1 ? "s" : ""} ligne{rest.length > 1 ? "s" : ""}
+              {rest.length === 1 ? "Voir la dernière ligne" : `Voir les ${rest.length} autres lignes`}
             </span>
             <span className="when-open">Réduire la liste</span>
           </summary>

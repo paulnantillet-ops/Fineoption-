@@ -9,9 +9,15 @@ const euroCents = new Intl.NumberFormat("fr-FR", {
 /** 290 € pour un nombre rond, 1,15 € quand il y a des centimes. */
 export const eur = (n: number) => (Number.isInteger(n) ? euro.format(n) : euroCents.format(n));
 
-/** Espaces insécables avant : ; ! ? » et après «, comme en typographie française. */
+/**
+ * Espaces insécables avant : ; ! ? » et après «, comme en typographie française,
+ * et entre un nombre et « € » ou « % » pour qu'ils restent sur la même ligne.
+ */
 export const fr = (text: string) =>
-  text.replace(/\s+([:;!?»])/g, " $1").replace(/«\s+/g, "« ");
+  text
+    .replace(/\s+([:;!?»])/g, "\u00a0$1")
+    .replace(/«\s+/g, "«\u00a0")
+    .replace(/(\d) (€|%)/g, "$1\u00a0$2");
 
 /** Ajoute un point final s'il manque. */
 export const dot = (text: string) => (text && !/[.!?…]$/.test(text) ? `${text}.` : text);

@@ -76,7 +76,7 @@ const courses: { demande: SearchRequest; resultat: FineResult; legende: string }
         proche: true,
         lignes: [
           l("La même liste de 18 produits", "prix habituels du drive, marque Repère", "", 52.4),
-          l("Retrait au drive", "gratuit", "", 0),
+          l("Retrait au drive", "", "", 0),
         ],
       }),
       option({
@@ -150,7 +150,7 @@ const vacances: { demande: SearchRequest; resultat: FineResult; legende: string 
         ville: "Barcelone",
         quand: "Du mardi 9 au jeudi 11 mars 2027, 2 nuits",
         lignes: [
-          l("Train aller Nantes → Paris → Barcelone", "mar. 9 mars, environ 9 h de trajet", "2 personnes", 140),
+          l("Train aller Nantes → Paris → Barcelone", "mar. 9 mars, plus de 9 h de trajet", "2 personnes", 140),
           l("Train retour Barcelone → Paris → Nantes", "jeu. 11 mars", "2 personnes", 140),
           l("Chambre double, hôtel 2★ dans l’Eixample", "arrivée mar. 9 mars, départ jeu. 11 mars", "2 nuits", 150),
         ],
